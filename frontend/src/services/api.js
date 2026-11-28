@@ -298,6 +298,7 @@ export const adminAPI = {
   getStats: () => request('GET', '/admin/stats'),
   getUsers: (page = 1, limit = 20) => request('GET', `/admin/users?page=${page}&limit=${limit}`),
   changeUserRole: (id, role) => request('PUT', `/admin/users/${id}/role`, { role }),
+  changeUserPlan: (id, plan) => request('PUT', `/admin/users/${id}/plan`, { plan }),
   deleteUser: (id) => request('DELETE', `/admin/users/${id}`),
   
   // Admin News CRUD (calls the new protected news endpoints)

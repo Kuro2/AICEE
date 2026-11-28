@@ -40,6 +40,50 @@ const AdminUsers = () => {
     }
   };
 
+  const handlePlanChange = async (id, newPlan) => {
+    try {
+      const res = await adminAPI.changeUserPlan(id, newPlan);
+      if (res.success) {
+        setUsers(users.map(u => u.id === id ? { 
+          ...u, 
+          plan: newPlan, 
+          subscriptionExpires: res.data?.user?.subscriptionExpires 
+        } : u));
+      } else {
+        alert(res.message || 'Lỗi khi cập nhật gói cước');
+      }
+    } catch (error) {
+      alert('Có lỗi xảy ra khi cập nhật gói cước');
+    }
+  };
+
+  const getPlanBadge = (plan) => {
+    switch (plan?.toLowerCase()) {
+      case 'premium':
+        return {
+          label: 'Gói Premium',
+          className: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30 shadow-sm shadow-cyan-500/10'
+        };
+      case 'business':
+        return {
+          label: 'Gói Business',
+          className: 'text-purple-400 bg-purple-500/10 border-purple-500/30 shadow-sm shadow-purple-500/10'
+        };
+      case 'api':
+      case 'platform-api':
+        return {
+          label: 'Platform API',
+          className: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30 shadow-sm shadow-emerald-500/10'
+        };
+      case 'free':
+      default:
+        return {
+          label: 'Gói Free',
+          className: 'text-gray-400 bg-white/10 border-white/10'
+        };
+    }
+  };
+
   const handleDelete = async (id) => {
     if (!window.confirm('Cảnh báo: Hành động này không thể hoàn tác. Bạn chắc chắn muốn xóa tài khoản này?')) return;
     try {
@@ -68,6 +112,7 @@ const AdminUsers = () => {
                 <th className="p-4 font-medium">Người dùng</th>
                 <th className="p-4 font-medium">Email</th>
                 <th className="p-4 font-medium">Quyền</th>
+                <th className="p-4 font-medium">Gói dịch vụ</th>
                 <th className="p-4 font-medium">Đăng nhập từ</th>
                 <th className="p-4 font-medium text-right">Hành động</th>
               </tr>
@@ -90,6 +135,33 @@ const AdminUsers = () => {
                     }`}>
                       {user.role === 'admin' ? 'Admin' : 'User'}
                     </span>
+                  </td>
+                  <td className="p-4">
+                    <div className="relative inline-block">
+                      <select
+                        value={user.plan || 'free'}
+                        onChange={(e) => handlePlanChange(user.id, e.target.value)}
+                        className={`appearance-none inline-flex items-center pl-2.5 pr-6 py-1 rounded-full text-xs font-semibold border cursor-pointer focus:outline-none transition-all ${
+                          getPlanBadge(user.plan).className
+                        }`}
+                        title="Bấm để thay đổi gói cước của người dùng"
+                      >
+                        <option value="free" className="bg-slate-900 text-gray-300">Gói Free</option>
+                        <option value="premium" className="bg-slate-900 text-cyan-400">Gói Premium</option>
+                        <option value="business" className="bg-slate-900 text-purple-400">Gói Business</option>
+                        <option value="api" className="bg-slate-900 text-emerald-400">Platform API</option>
+                      </select>
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 opacity-60">
+                        <svg className="w-3 h-3 fill-current" viewBox="0 0 20 20">
+                          <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
+                        </svg>
+                      </div>
+                    </div>
+                    {user.subscriptionExpires && user.plan && user.plan !== 'free' && (
+                      <div className="text-[11px] text-gray-400 mt-1 pl-0.5">
+                        HSD: {new Date(user.subscriptionExpires).toLocaleDateString('vi-VN')}
+                      </div>
+                    )}
                   </td>
                   <td className="p-4 text-gray-400 text-sm">
                     {user.googleId ? 'Google' : user.facebookId ? 'Facebook' : 'Mặc định (Email)'}

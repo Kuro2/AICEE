@@ -172,6 +172,7 @@ router.get('/users', async (req, res) => {
           const obj = u.toObject();
           obj.id = obj._id;
           delete obj._id;
+          obj.plan = obj.plan || 'free';
           return obj;
         }),
         pagination: {
@@ -185,6 +186,52 @@ router.get('/users', async (req, res) => {
   } catch (error) {
     console.error('Admin Users Error:', error);
     res.status(500).json({ success: false, message: 'Lỗi khi lấy danh sách người dùng' });
+  }
+});
+
+/**
+ * @route   PUT /api/admin/users/:id/plan
+ * @desc    Cập nhật gói cước người dùng (Admin)
+ * @access  Private/Admin
+ */
+router.put('/users/:id/plan', async (req, res) => {
+  try {
+    const { plan } = req.body;
+    const validPlans = ['free', 'premium', 'business', 'api', 'platform-api'];
+    if (!validPlans.includes(plan)) {
+      return res.status(400).json({ success: false, message: 'Gói cước không hợp lệ: ' + plan });
+    }
+
+    const expires = new Date();
+    if (plan === 'business') {
+      expires.setFullYear(expires.getFullYear() + 1); // 1 năm
+    } else if (plan !== 'free') {
+      expires.setMonth(expires.getMonth() + 1); // 1 tháng
+    }
+
+    const updateData = {
+      plan,
+      subscriptionExpires: plan === 'free' ? null : expires
+    };
+
+    const user = await UserModel.findByIdAndUpdate(req.params.id, updateData, { new: true }).select('-password');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
+    }
+
+    const obj = user.toObject();
+    obj.id = obj._id;
+    delete obj._id;
+    obj.plan = obj.plan || 'free';
+
+    res.json({ 
+      success: true, 
+      message: `Đã cập nhật gói thành ${plan.toUpperCase()}`, 
+      data: { user: obj } 
+    });
+  } catch (error) {
+    console.error('Update Plan Error:', error);
+    res.status(500).json({ success: false, message: 'Lỗi cập nhật gói cước người dùng' });
   }
 });
 
