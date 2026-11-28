@@ -147,6 +147,82 @@ router.get('/stats', async (req, res) => {
 });
 
 /**
+ * @route   GET /api/admin/transactions
+ * @desc    Lấy danh sách các đơn giao dịch / người dùng đã chuyển khoản
+ * @access  Private/Admin
+ */
+router.get('/transactions', async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 20;
+    const skip = (page - 1) * limit;
+    const { status, search, plan } = req.query;
+
+    const query = {};
+    if (status && status !== 'all') {
+      query.status = status;
+    }
+    if (plan && plan !== 'all') {
+      query.plan = plan;
+    }
+
+    if (search && search.trim()) {
+      const searchRegex = new RegExp(search.trim(), 'i');
+      const matchedUsers = await UserModel.find({
+        $or: [
+          { name: searchRegex },
+          { email: searchRegex }
+        ]
+      }).select('_id');
+      const matchedUserIds = matchedUsers.map(u => u._id);
+
+      query.$or = [
+        { orderCode: searchRegex },
+        { transactionId: searchRegex },
+        { userId: { $in: matchedUserIds } }
+      ];
+    }
+
+    const [orders, total, statsAgg] = await Promise.all([
+      Order.find(query)
+        .populate('userId', 'name email avatar role')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      Order.countDocuments(query),
+      Order.aggregate([
+        { $match: { status: 'paid' } },
+        { $group: { _id: null, totalRevenue: { $sum: '$amount' }, paidCount: { $sum: 1 } } }
+      ])
+    ]);
+
+    const totalRevenue = statsAgg[0]?.totalRevenue || 0;
+    const paidCount = statsAgg[0]?.paidCount || 0;
+
+    res.json({
+      success: true,
+      data: {
+        transactions: orders,
+        stats: {
+          totalRevenue,
+          paidCount,
+          totalOrders: await Order.countDocuments()
+        },
+        pagination: {
+          total,
+          page,
+          limit,
+          totalPages: Math.ceil(total / limit)
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Admin Transactions Error:', error);
+    res.status(500).json({ success: false, message: 'Lỗi khi lấy danh sách giao dịch chuyển khoản' });
+  }
+});
+
+/**
  * @route   GET /api/admin/users
  * @desc    Lấy danh sách người dùng
  * @access  Private/Admin

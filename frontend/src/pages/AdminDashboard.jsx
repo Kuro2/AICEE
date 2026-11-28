@@ -119,6 +119,7 @@ const AdminDashboard = () => {
 
   const statCards = [
     { 
+      link: '/admin/users',
       title: 'Tổng Tài Khoản Đăng Ký', 
       value: totalUsers, 
       change: `${stats?.trendData?.reduce((acc, curr) => acc + curr.newUsers, 0) || 0} đăng ký trong 7 ngày`,
@@ -126,6 +127,7 @@ const AdminDashboard = () => {
       color: 'from-cyan-500/10 to-blue-500/5 border-cyan-500/30'
     },
     { 
+      link: '/admin/transactions',
       title: 'Tài Khoản Đăng Ký Gói (Paid)', 
       value: paidUsersCount, 
       change: `${conversionRate}% tỷ lệ chuyển đổi`,
@@ -133,6 +135,7 @@ const AdminDashboard = () => {
       color: 'from-purple-500/10 to-indigo-500/5 border-purple-500/30'
     },
     { 
+      link: '/admin/transactions',
       title: 'Doanh Thu Cổng Thanh Toán', 
       value: `${totalRevenue.toLocaleString('vi-VN')} đ`, 
       change: `${stats?.totalSuccessPayments || 0} đơn giao dịch hoàn tất`,
@@ -188,26 +191,49 @@ const AdminDashboard = () => {
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((card, index) => (
-          <div 
-            key={index} 
-            className={`p-6 rounded-2xl bg-gradient-to-b ${card.color} bg-white/[0.02] border backdrop-blur-xl transition-all duration-200 hover:-translate-y-1 shadow-lg`}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-xs font-semibold text-gray-400">{card.title}</span>
-              <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                {card.icon}
+        {statCards.map((card, index) => {
+          const inner = (
+            <>
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-xs font-semibold text-gray-400">{card.title}</span>
+                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  {card.icon}
+                </div>
               </div>
+              <div className="text-2xl sm:text-3xl font-black text-white font-mono mb-2 truncate">
+                {card.value}
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-emerald-400 flex items-center gap-1">
+                  <TrendingUp className="w-3.5 h-3.5 inline-block" />
+                  {card.change}
+                </span>
+                {card.link && (
+                  <span className="text-cyan-400 font-semibold group-hover:underline flex items-center gap-0.5">
+                    Chi tiết &rarr;
+                  </span>
+                )}
+              </div>
+            </>
+          );
+
+          return card.link ? (
+            <Link
+              key={index}
+              to={card.link}
+              className={`group block p-6 rounded-2xl bg-gradient-to-b ${card.color} bg-white/[0.02] border backdrop-blur-xl transition-all duration-200 hover:-translate-y-1 hover:border-cyan-500/50 shadow-lg`}
+            >
+              {inner}
+            </Link>
+          ) : (
+            <div
+              key={index}
+              className={`p-6 rounded-2xl bg-gradient-to-b ${card.color} bg-white/[0.02] border backdrop-blur-xl transition-all duration-200 hover:-translate-y-1 shadow-lg`}
+            >
+              {inner}
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-white font-mono mb-2 truncate">
-              {card.value}
-            </div>
-            <span className="text-xs font-medium text-emerald-400 flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5 inline-block" />
-              {card.change}
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* ======================================================== */}

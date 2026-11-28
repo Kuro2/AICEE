@@ -29,6 +29,7 @@ import PaymentFailed from '@/pages/PaymentFailed';
 import AdminLayout from '@/components/AdminLayout';
 import AdminDashboard from '@/pages/AdminDashboard';
 import AdminUsers from '@/pages/AdminUsers';
+import AdminTransactions from '@/pages/AdminTransactions';
 import AdminResources from '@/pages/AdminResources';
 import AdminNews from '@/pages/AdminNews';
 import AdminReports from '@/pages/AdminReports';
@@ -73,6 +74,7 @@ function App() {
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminDashboard />} />
               <Route path="users" element={<AdminUsers />} />
+              <Route path="transactions" element={<AdminTransactions />} />
               <Route path="resources" element={<AdminResources />} />
               <Route path="news" element={<AdminNews />} />
               <Route path="reports" element={<AdminReports />} />

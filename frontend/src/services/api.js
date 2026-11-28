@@ -297,6 +297,15 @@ export const resourceAPI = {
 export const adminAPI = {
   getStats: () => request('GET', '/admin/stats'),
   getUsers: (page = 1, limit = 20) => request('GET', `/admin/users?page=${page}&limit=${limit}`),
+  getTransactions: (params = {}) => {
+    const searchParams = new URLSearchParams();
+    if (params.page) searchParams.append('page', params.page);
+    if (params.limit) searchParams.append('limit', params.limit);
+    if (params.status) searchParams.append('status', params.status);
+    if (params.plan) searchParams.append('plan', params.plan);
+    if (params.search) searchParams.append('search', params.search);
+    return request('GET', `/admin/transactions?${searchParams.toString()}`);
+  },
   changeUserRole: (id, role) => request('PUT', `/admin/users/${id}/role`, { role }),
   changeUserPlan: (id, plan) => request('PUT', `/admin/users/${id}/plan`, { plan }),
   deleteUser: (id) => request('DELETE', `/admin/users/${id}`),
