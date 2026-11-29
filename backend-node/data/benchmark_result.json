@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-29T07:51:01.145Z",
+  "timestamp": "2026-11-29T07:58:03.329Z",
   "datasetSize": 204,
   "roadmapSurveySize": 6,
   "metrics": {
@@ -8,7 +8,7 @@
     "precision": 100,
     "recall": 91.38,
     "f1Score": 95.5,
-    "avgLatencyMs": 0.05
+    "avgLatencyMs": 0.06
   },
   "confusionMatrix": {
     "tp": 106,

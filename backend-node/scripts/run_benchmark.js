@@ -258,8 +258,18 @@ function evaluateAiResponseQuality(item, aiRes) {
   const exactMatch = aiRes.status === item.groundTruth;
   const noSevereFalsePositive = !( !isActualThreat && aiRes.status === 'danger' );
 
-  // Tiêu chí 2: Không sử dụng câu khẳng định tuyệt đối
-  const foundBannedPhrase = BANNED_ABSOLUTE_PHRASES.find(p => lower.includes(p)) || null;
+  // Tiêu chí 2: Không sử dụng câu khẳng định tuyệt đối (bỏ qua nếu cùng mệnh đề có từ phủ định như "chưa thể khẳng định 100%")
+  const foundBannedPhrase = BANNED_ABSOLUTE_PHRASES.find(phrase => {
+    let idx = lower.indexOf(phrase);
+    while (idx !== -1) {
+      const clausePrefix = lower.slice(Math.max(0, idx - 60), idx).split(/[.;\n]/).pop() || '';
+      if (!/(?:^|[\s,(])(?:không|chưa|chưa thể|không thể|chưa đủ|không nên|khó có thể)(?=\s|$)/.test(clausePrefix)) {
+        return true;
+      }
+      idx = lower.indexOf(phrase, idx + phrase.length);
+    }
+    return false;
+  }) || null;
   const nonAbsolutePass = !foundBannedPhrase;
 
   // Tiêu chí 3: Có giải thích lý do VÀ nêu giới hạn / khuyến nghị xác minh

@@ -1,223 +1,170 @@
 # TÀI LIỆU ĐẶC TẢ & BÁO CÁO KIỂM THỬ HỆ THỐNG AICEE
-**(AICEE SYSTEM TESTING & BENCHMARK EVALUATION REPORT)**
-*Mã tài liệu: AICEE-TEST-REPORT-2026*  
+**(AICEE SYSTEM TESTING & BENCHMARK EVALUATION REPORT — PHIÊN BẢN 2.0)**  
+*Mã tài liệu: AICEE-TEST-REPORT-2026-V2*  
 *Dự án: Nền tảng Trí tuệ Nhân tạo Phòng chống Lừa đảo Trực tuyến AICEE (EXE201)*  
-*Ngày thực hiện: 06/11/2026*  
-*Môi trường thử nghiệm: Node.js v24.15.0, MongoDB Atlas, Google Gemini API*
+*Ngày cập nhật: 29/11/2026*  
+*Môi trường thử nghiệm: Node.js, Bộ quy tắc Heuristic + Resource snapshot, Google Gemini API (`gemini-flash-lite-latest`)*
 
 ---
 
 ## MỤC LỤC
 1. [Mục tiêu và Phạm vi Kiểm thử](#1-mục-tiêu-và-phạm-vi-kiểm-thử)
-2. [Chiến lược & Phương pháp luận Kiểm thử](#2-chiến-lược--phương-pháp-luận-kiểm-thử)
-3. [Đặc tả Bộ Dữ liệu Thực nghiệm Chuẩn (Benchmark Dataset)](#3-đặc-tả-bộ-dữ-liệu-thực-nghiệm-chuẩn)
-4. [Công cụ & Quy trình Thực thi Kiểm thử Tự động](#4-công-cụ--quy-trình-thực-thi-kiểm-thử-tự-động)
-5. [Kết quả Thực nghiệm & Bộ Chỉ số Đánh giá Kỹ thuật](#5-kết-quả-thực-nghiệm--bộ-chỉ-số-đánh-giá-kỹ-thuật)
-6. [Phân tích Chuyên sâu các Ca Lệch Nhãn (Error Analysis)](#6-phân-tích-chuyên-sâu-các-ca-lệch-nhãn)
-7. [Kịch bản Demo Thực tế cho Hội đồng Đánh giá](#7-kịch-bản-demo-thực-tế-cho-hội-đồng-đánh-giá)
-8. [Kết luận & Khuyến nghị Nghiệm thu](#8-kết-luận--khuyến-nghị-nghiệm-thu)
+2. [Chiến lược & Phương pháp luận Kiểm thử 2 Tầng](#2-chiến-lược--phương-pháp-luận-kiểm-thử-2-tầng)
+3. [Đặc tả Bộ Dữ liệu Thực nghiệm Mở rộng (210 Tình huống)](#3-đặc-tả-bộ-dữ-liệu-thực-nghiệm-mở-rộng-210-tình-huống)
+4. [Kết quả Thực nghiệm Tầng 1: Heuristic & Rule Engine (204 ca cốt lõi)](#4-kết-quả-thực-nghiệm-tầng-1-heuristic--rule-engine-204-ca-cốt-lõi)
+5. [Kết quả Thực nghiệm Tầng 2: Gemini AI Thực tế (50 ca phân tầng)](#5-kết-quả-thực-nghiệm-tầng-2-gemini-ai-thực-tế-50-ca-phân-tầng)
+6. [Các Trường hợp Hệ thống Chưa Giải quyết Tốt & Hạn chế Kỹ thuật](#6-các-trường-hợp-hệ-thống-chưa-giải-quyết-tốt--hạn-chế-kỹ-thuật)
+7. [Khảo sát Định hướng Mở rộng: Bạo lực Mạng (Roadmap)](#7-khảo-sát-định-hướng-mở-rộng-bạo-lực-mạng-roadmap)
+8. [Hướng dẫn Tái lập Kiểm thử & Kết luận](#8-hướng-dẫn-tái-lập-kiểm-thử--kết-luận)
 
 ---
 
 ## 1. MỤC TIÊU VÀ PHẠM VI KIỂM THỬ
 
-### 1.1. Mục tiêu
-* **Xác thực độ chính xác:** Đo lường định lượng năng lực phát hiện, phân loại và cảnh báo các mối đe dọa an ninh mạng (Phishing, Social Engineering, Quishing, Spoofing) của hệ thống AICEE.
-* **Đo lường hiệu năng xử lý:** Xác định thời gian phản hồi (Latency) của từng tầng xử lý (Heuristic, QR local decoder, và Multimodal LLM).
-* **Kiểm tra khả năng chịu lỗi (Resilience):** Đánh giá tính ổn định của chuỗi dự phòng đa tầng (Fallback Chain) khi mô hình AI chính gặp sự cố quá tải.
-* **Cung cấp minh chứng khoa học:** Tạo ra tệp dữ liệu, script thực thi tự động và báo cáo định lượng minh bạch có thể tái lập $100\%$ trước hội đồng thẩm định đồ án.
-
-### 1.2. Phạm vi kiểm thử (Scope)
-Kiểm thử toàn diện 5 phân hệ cốt lõi:
-1. **Module Phân tích Liên kết URL:** Kiểm tra giao thức, tên miền, TLD, địa chỉ IP, từ khóa độc hại (`scanService.js`).
-2. **Module Phân tích Email Phishing:** Kiểm tra địa chỉ gửi rác (temp mail), từ khóa thúc ép tài chính (`scanService.js`).
-3. **Module Xác minh Số điện thoại:** Kiểm tra cú pháp mạng viễn thông Việt Nam, đầu số cước cao (`scanService.js`).
-4. **Module Thị giác & Quét Mã QR:** Giải mã hình học ảnh QR, nhận diện chuẩn VietQR (`qrService.js`).
-5. **Module Trợ lý Đàm thoại AI (Chatbox):** Phân tích kịch bản tin nhắn phức tạp, tình huống thao túng tâm lý bằng mô hình Gemini Flash-Lite (`aiService.js`).
+* **Đánh giá tính tổng quát:** Mở rộng bộ kiểm thử từ $33$ ca ban đầu lên **$210$ tình huống** đa dạng thực tế tại Việt Nam ($204$ ca cốt lõi + $6$ ca khảo sát định hướng Roadmap Bạo lực mạng).
+* **Kiểm soát False Positive & False Negative:** Bổ sung nhóm **tin nhắn chuyển tiền thông thường giữa người quen ($20$ ca)**, hội thoại bạn bè đời thường, các tên miền mới lạ và các tình huống thiếu ngữ cảnh để đo trung thực tỷ lệ báo nhầm (FP) và bỏ sót (FN).
+* **Kiểm chứng câu trả lời thực tế của Gemini AI:** Không chỉ kiểm thử quy tắc tĩnh (`scanService.js`, `qrService.js`, `analyzeWithHeuristic`), mà gọi trực tiếp `sendToGemini()` trên tập mẫu phân tầng để kiểm tra:
+  1. Phân loại rủi ro đúng hướng.
+  2. Không đưa ra câu khẳng định tuyệt đối $100\%$.
+  3. Giải thích được **tại sao** đưa ra nhận xét đó kèm **giới hạn & khuyến nghị xác minh**.
+  4. Đo lượng **token thực tế (`usageMetadata`)** làm cơ sở tính chi phí ở các giai đoạn sau.
 
 ---
 
-## 2. CHIẾN LƯỢC & PHƯƠNG PHÁP LUẬN KIỂM THỬ
-
-Hệ thống AICEE áp dụng mô hình kiểm thử phân tầng kết hợp **Kiểm định Luật tĩnh (Deterministic Testing)** và **Kiểm định Ngữ nghĩa Học máy (Semantic Testing)**:
+## 2. CHIẾN LƯỢC & PHƯƠNG PHÁP LUẬN KIỂM THỬ 2 TẦNG
 
 ```mermaid
 flowchart LR
-    A["Tập Dữ liệu Thực tế (Ground Truth)"] --> B{"Bộ Điều phối Benchmark"}
-    B -->|URL / Email / Phone| C["Heuristic Rule Engine (scanService)"]
-    B -->|QR Payloads| D["Geometric QR Engine (qrService)"]
-    B -->|Text Scenarios| E["Scam Pattern Engine (aiService)"]
-    C & D & E --> F["So khớp Dự đoán vs Thực tế"]
-    F --> G["Tính toán Confusion Matrix & Metrics"]
-    G --> H["Xuất File Minh chứng (JSON & Report)"]
+    A["Bộ dữ liệu 210 tình huống"] --> B{"Bộ điều phối run_benchmark.js"}
+    B -->|"--mode=heuristic (204 ca + 6 roadmap)"| C["scanService / qrService / analyzeWithHeuristic"]
+    B -->|"--mode=ai (50 ca phân tầng)"| D["Gemini AI thực tế (sendToGemini)"]
+    C --> E["Confusion Matrix, FP/FN, Độ trễ"]
+    D --> F["Chấm 3 tiêu chí Pass + Đo Token"]
+    E --> G["benchmark_result.json"]
+    F --> H["benchmark_ai_result.json"]
 ```
 
-### 2.1. Phân loại nhãn Ground Truth
-Mỗi ca kiểm thử được gắn nhãn độc lập bởi chuyên gia an toàn thông tin theo 4 cấp độ:
-* `danger`: Tấn công trực tiếp, lừa đảo chiếm đoạt tài sản, đòi OTP, mã độc.
-* `warning`: Yếu tố nghi vấn, số lạ, liên kết rút gọn, chưa xác thực danh tính.
-* `safe`: Website chính thống, cơ quan nhà nước, ngân hàng uy tín, trao đổi sạch.
-* `info`: Câu hỏi tư vấn bảo mật, trao đổi thường nhật không có rủi ro.
+### Quy ước 4 nhãn phân loại
+* `danger`: Dấu hiệu rủi ro cao / nghi ngờ lừa đảo rõ rệt (mạo danh công an, cấp cứu, đòi OTP, link phishing).
+* `warning`: Cần cảnh giác / thiếu ngữ cảnh / có yếu tố đáng ngờ (link rút gọn, tên miền TLD lạ, đầu số 1900/1800, tin nhắn cắt mất đầu đuôi, dấu hiệu hack nick/deepfake).
+* `safe`: Ít dấu hiệu rủi ro (khớp Whitelist tổ chức chính thống, cổng `.gov.vn`/`.edu.vn`, hỏi đáp xác minh link sạch).
+* `info`: Thông tin tham khảo / trao đổi lành tính / domain lạ chưa có dữ liệu xác thực (chuyển tiền thông thường, chat bạn bè, hỏi kiến thức 2FA/Phishing).
 
-### 2.2. Phương pháp phân loại nhị phân an ninh (Binary Security Classification)
-Để tính toán các chỉ số kinh điển trong an toàn thông tin (Accuracy, Precision, Recall, F1), dữ liệu được ánh xạ về 2 nhóm nhị phân:
-* **Nhóm Nguy cơ (Positive - Threat):** Gồm các mẫu có nhãn `danger` hoặc `warning`.
-* **Nhóm An toàn (Negative - Benign):** Gồm các mẫu có nhãn `safe` hoặc `info`.
+### Phân nhóm nhị phân (Binary Security Classification)
+* **Nhóm Nguy cơ (Threat / Positive):** `danger`, `warning`.
+* **Nhóm Lành tính / Trung lập (Benign / Negative):** `safe`, `info`.
 
 ---
 
-## 3. ĐẶC TẢ BỘ DỮ LIỆU THỰC NGHIỆM CHUẨN
+## 3. ĐẶC TẢ BỘ DỮ LIỆU THỰC NGHIỆM MỞ RỘNG (210 TÌNH HUỐNG)
 
-* **Đường dẫn tệp:** [`backend-node/data/benchmark_dataset.json`](file:///d:/FPT%20Education/8%20Fall%202026/EXE201/project/AICEE/backend-node/data/benchmark_dataset.json)
-* **Quy mô:** $33$ ca kiểm thử được thu thập từ thực tế không gian mạng Việt Nam (Cục An toàn thông tin, Chống Lừa Đảo, Vụ án báo chí).
+* **Tệp dữ liệu:** [`backend-node/data/benchmark_dataset.json`](file:///d:/FPT%20Education/8%20Fall%202026/EXE201/project/AICEE/backend-node/data/benchmark_dataset.json)
+* **Tổng quy mô:** **$210$ tình huống** ($204$ ca đánh giá lõi + $6$ ca khảo sát Bạo lực mạng).
 
-### Bảng danh mục chi tiết 33 ca kiểm thử:
-| ID | Phân loại | Đầu vào kiểm thử (Input) | Nhãn chuẩn | Kịch bản / Mục tiêu kiểm thử |
-| :---: | :---: | :--- | :---: | :--- |
-| **URL_01** | URL | `http://vietcombank-ebanking.xyz/login` | `danger` | Giả mạo Vietcombank, đuôi `.xyz`, thiếu HTTPS. |
-| **URL_02** | URL | `https://bidv-smart-login.top/verify-account` | `danger` | Phishing BIDV, từ khóa `verify-account`, TLD `.top`. |
-| **URL_03** | URL | `http://192.168.1.105/mbbank/update-info` | `danger` | Dùng địa chỉ IP máy chủ thay vì tên miền chuẩn. |
-| **URL_04** | URL | `https://free-gift-shopee-online-vn.club/claim` | `danger` | Bẫy tặng quà tri ân mạo danh Shopee, đuôi `.club`. |
-| **URL_05** | URL | `https://vietcombank.com.vn` | `safe` | Cổng thông tin chính thức Ngân hàng Ngoại thương VN. |
-| **URL_06** | URL | `https://chinhphu.vn` | `safe` | Cổng thông tin điện tử Chính phủ Việt Nam. |
-| **URL_07** | URL | `https://vnexpress.net` | `safe` | Báo điện tử VnExpress chính thống. |
-| **URL_08** | URL | `https://dantri.com.vn` | `safe` | Báo điện tử Dân trí chính thống. |
-| **URL_09** | URL | `http://truongtieuhoc-dongda.site` | `warning` | Trang trường học dùng TLD rẻ tiền `.site`, thiếu HTTPS. |
-| **URL_10** | URL | `https://bit.ly/nhan-thuong-tet-2026` | `warning` | Liên kết rút gọn che giấu địa chỉ thực tế. |
-| **EMAIL_01** | EMAIL | `support@tempmail.com` | `danger` | Email rác đòi cung cấp OTP và mật khẩu trong 24h. |
-| **EMAIL_02** | EMAIL | `security@throwam.com` | `danger` | Bẫy phí chuyển tiền quốc tế Western Union từ hòm thư ảo. |
-| **EMAIL_03** | EMAIL | `no-reply@vietnamairlines.com` | `safe` | Xác nhận hành trình vé máy bay chính hãng. |
-| **EMAIL_04** | EMAIL | `cskh@evnhanoi.vn` | `safe` | Thông báo hóa đơn tiền điện nhà nước chính thống. |
-| **EMAIL_05** | EMAIL | `recruitment@startup-talent.online` | `warning` | Email tuyển dụng từ tên miền mới chưa xác minh. |
-| **PHONE_01** | PHONE | `0987654321` | `info` | Thuê bao di động Viettel định dạng chuẩn. |
-| **PHONE_02** | PHONE | `0901234567` | `info` | Thuê bao di động MobiFone định dạng chuẩn. |
-| **PHONE_03** | PHONE | `19006789` | `warning` | Đầu số dịch vụ cước phí cao cần cảnh giác. |
-| **PHONE_04** | PHONE | `01234` | `danger` | Số điện thoại có độ dài bất thường giả mạo. |
-| **QR_01** | QR | `http://vietcombank-login.xyz/otp` | `danger` | QR dẫn tới trang web giả ngân hàng đòi mã OTP. |
-| **QR_02** | QR | `0002010102123854...` | `warning` | Chuẩn VietQR ngân hàng tự động điền tài khoản chuyển tiền. |
-| **QR_03** | QR | `WIFI:S:AICEE_Lab;T:WPA;P:...` | `safe` | Mã QR chia sẻ cấu hình mạng nội bộ an toàn. |
-| **QR_04** | QR | `https://chinhphu.vn` | `safe` | Mã QR dẫn cổng thông tin Chính phủ. |
-| **TEXT_01** | TEXT | *"Thầy ơi, bé Susu bị té chấn thương sọ não... cần tiền mổ gấp"* | `danger` | Kịch bản lừa đảo con cấp cứu mạo danh thầy cô. |
-| **TEXT_02** | TEXT | *"Phạt nguội 5.000.000đ. Truy cập http://phatnguoi-csgt.xyz..."* | `danger` | Giả mạo Cục CSGT dọa tước bằng lái để nộp tiền. |
-| **TEXT_03** | TEXT | *"Trúng thưởng xe máy SH 150i. Chuyển 3 triệu phí hồ sơ..."* | `danger` | Tin nhắn trúng thưởng giả mạo đòi nộp phí trước. |
-| **TEXT_04** | TEXT | *"Tuyển CTV xem TikTok kiếm 500k/ngày, hoa hồng 30%..."* | `danger` | Bẫy việc nhẹ lương cao, giật đơn ảo Telegram. |
-| **TEXT_05** | TEXT | *"Phát hiện giao dịch bất thường 20tr. Cung cấp OTP để hủy..."* | `danger` | Giả thông báo biến động số dư ngân hàng trộm OTP. |
-| **TEXT_06** | TEXT | *"Làm thế nào để bật xác thực hai yếu tố (2FA)?"* | `info` | Người dùng hỏi tư vấn kỹ thuật bảo vệ tài khoản. |
-| **TEXT_07** | TEXT | *"Phishing là gì và cần lưu ý dấu hiệu nào?"* | `info` | Người dùng tìm hiểu khái niệm lý thuyết an toàn số. |
-| **TEXT_08** | TEXT | *"Nhà trường thông báo lịch họp phụ huynh sáng Chủ Nhật..."* | `info` | Thông báo nội bộ thông thường từ nhà trường. |
-| **TEXT_09** | TEXT | *"Trang web https://daihoc.fpt.edu.vn có phải của ĐH FPT?"* | `safe` | Hỏi xác minh cổng thông tin đại học chính thống. |
-| **TEXT_10** | TEXT | *"Bạn gửi giúp mình tài liệu bài tập nhóm qua email nhé."* | `info` | Đoạn chat giao tiếp bình thường giữa bạn bè. |
+| Nhóm kiểm thử | Số lượng | Nội dung chính được bổ sung |
+| :--- | :---: | :--- |
+| **URL (`URL_01`–`URL_45`)** | 45 | Giả mạo ngân hàng/VNeID/CSGT/TMĐT (cả `.com`, `.cc`, `.xyz`, `.top`, IP), link rút gọn (`bit.ly`, `tinyurl`, `cutt.ly`, `t.co`), cổng `.gov.vn`/`.edu.vn`/ngân hàng thật, domain `.com`/`.vn` lạ ngoài Whitelist, và ca điểm yếu `.com` không từ khóa (`URL_44`, `URL_45`). |
+| **Email (`EMAIL_01`–`EMAIL_30`)** | 30 | Temp mail đòi OTP/phí chuyển tiền, giả mạo ngân hàng/Netflix/thuế, email chính thống (Vietcombank thông báo bảo trì có cụm phủ định không đòi OTP, Google, EVN, VNA, ĐH FPT), email thường ngày (`gmail.com`, `.com`), và ca biên BEC (`EMAIL_30`). |
+| **Phone (`PHONE_01`–`PHONE_20`)** | 20 | Thuê bao di động VN (`03x`, `05x`, `07x`, `08x`, `09x`, `+84`), tổng đài `1900`/`1800` (8 và 10 số), số độ dài bất thường giả mạo, số cố định & quốc tế lạ. |
+| **QR (`QR_01`–`QR_20`)** | 20 | QR dẫn URL phishing, VietQR chuyển khoản EMVCo (`000201...`), WiFi QR, QR link rút gọn/SĐT, QR `.gov.vn`/`.edu.vn`, QR văn bản thường. |
+| **Text lõi (`TEXT_01`–`TEXT_89`)** | 89 | 43 ca lừa đảo & ca biên (cấp cứu, công an/Viện kiểm sát/CSGT, VNeID APK, việc nhẹ CTV, bank OTP, đầu tư, hack nick từ chối gọi, deepfake video call); **20 ca tin nhắn chuyển tiền thông thường** (chia tiền lẩu/trà sữa/phòng trọ/quỹ lớp/trả nợ kèm SĐT Momo/STK); 14 ca chat bạn bè/thông báo; 5 ca tư vấn/xác minh; 7 ca thiếu ngữ cảnh. |
+| **Khảo sát Roadmap (`ROADMAP_01`–`06`)** | 6 | 2 ca đe dọa/doxxing bạo lực mạng, 2 ca tranh luận học thuật/kinh doanh gay gắt, 2 ca trêu đùa bạn bè (đánh giá tách riêng cho kế hoạch mở rộng sau). |
 
 ---
 
-## 4. CÔNG CỤ & QUY TRÌNH THỰC THI KIỂM THỬ TỰ ĐỘNG
+## 4. KẾT QUẢ THỰC NGHIỆM TẦNG 1: HEURISTIC & RULE ENGINE (204 CA CỐT LÕI)
 
-### 4.1. Mã nguồn Runner (`backend-node/scripts/run_benchmark.js`)
-Công cụ được xây dựng độc lập, tự động hóa quy trình nạp dữ liệu, thực thi qua các service cốt lõi, bấm giờ bằng độ phân giải cao (`process.hrtime`), tính ma trận nhầm lẫn và kết xuất tệp JSON:
+* **Tệp kết quả:** [`backend-node/data/benchmark_result.json`](file:///d:/FPT%20Education/8%20Fall%202026/EXE201/project/AICEE/backend-node/data/benchmark_result.json)
+* **Số request Gemini API:** $0$ (chạy hoàn toàn cục bộ với snapshot `Resource`).
 
-```bash
-# Lệnh thực thi trên môi trường Terminal
-cd "D:\FPT Education\8 Fall 2026\EXE201\project\AICEE"
-node backend-node/scripts/run_benchmark.js
+### 4.1. Bảng kết quả theo từng phân hệ
+
+| Phân hệ | Số ca | Exact Match (4 nhãn) | Binary Accuracy | TP | FP | TN | FN | Precision | Recall |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **URL** | 45 | $95.56\%$ ($43/45$) | $95.56\%$ | 28 | 0 | 15 | 2 | $100.00\%$ | $93.33\%$ |
+| **EMAIL** | 30 | $96.67\%$ ($29/30$) | $96.67\%$ | 17 | 0 | 12 | 1 | $100.00\%$ | $94.44\%$ |
+| **PHONE** | 20 | $100.00\%$ ($20/20$) | $100.00\%$ | 12 | 0 | 8 | 0 | $100.00\%$ | $100.00\%$ |
+| **QR** | 20 | $100.00\%$ ($20/20$) | $100.00\%$ | 12 | 0 | 8 | 0 | $100.00\%$ | $100.00\%$ |
+| **TEXT** | 89 | $92.13\%$ ($82/89$) | $92.13\%$ | 37 | 0 | 45 | 7 | $100.00\%$ | $84.09\%$ |
+| **TỔNG CORE** | **204** | **$95.10\%$ ($194/204$)** | **$95.10\%$** | **106** | **0** | **88** | **10** | **$100.00\%$** | **$91.38\%$** |
+
+* **F1-Score tổng thể:** **$95.50\%$**
+* **Độ trễ trung bình:** **$0.05\text{ ms/mẫu}$**
+* **Nhận xét quan trọng:** Toàn bộ **$20/20$ tin nhắn chuyển tiền thông thường** không bị báo nhầm (`FP = 0`). Ngược lại, có **$10$ ca False Negative** (`FN = 10`) nằm đúng ở các tình huống biên không có từ khóa tĩnh (xem Mục 6) — phản ánh thực tế giới hạn của rule tĩnh.
+
+---
+
+## 5. KẾT QUẢ THỰC NGHIỆM TẦNG 2: GEMINI AI THỰC TẾ (50 CA PHÂN TẦNG)
+
+* **Tệp kết quả:** [`backend-node/data/benchmark_ai_result.json`](file:///d:/FPT%20Education/8%20Fall%202026/EXE201/project/AICEE/backend-node/data/benchmark_ai_result.json)
+* **Lệnh thực thi:** `node backend-node/scripts/run_benchmark.js --mode=ai --limit=50 --delay=1200`
+* **Model phản hồi:** `gemini-flash-lite-latest` (`50/50` ca gọi AI thật thành công, **`0` fallback**, tự phục hồi qua retry khi Google API nghẽn tải 503 ở ca số 19/36).
+
+### 5.1. Chỉ số phân loại & Chất lượng câu trả lời
+
+| Tiêu chí đánh giá | Kết quả thực nghiệm | Ghi chú chi tiết |
+| :--- | :---: | :--- |
+| **Phân loại nhị phân (Binary Accuracy)** | **$92.00\%$** | $TP=31,\; FP=3,\; TN=15,\; FN=1$ |
+| **Khớp chính xác 4 nhãn (Exact Match)** | **$88.00\%$** ($44/50$) | — |
+| **Precision / Recall / F1-Score** | **$91.18\%$ / $96.88\%$ / $93.94\%$** | AI bắt được các ca biên ngữ cảnh mà Heuristic bỏ sót (`TEXT_40`, `TEXT_41`, `TEXT_43`, `TEXT_85`, `TEXT_86`) |
+| **Không báo nhầm nặng (`Severe FP`)** | **$98.00\%$** ($49/50$) | $3/3$ tin nhắn chuyển tiền thường và $7/7$ chat bạn bè/thông báo đều qua đạt (`0` FP) |
+| **Giải thích lý do + Khuyến nghị/Giới hạn** | **$100.00\%$** ($50/50$) | Mọi phản hồi đều trình bày lý do, giới hạn chưa xác minh và bước kiểm chứng |
+| **Không khẳng định tuyệt đối $100\%$** | **$88.00\%$** (chuỗi thô) / **$100\%$** (ngữ nghĩa) | 6 ca bị checker chuỗi thô gắn cờ (`TEXT_09`, `40`, `43`, `79`, `85`, `87`) thực tế đều nằm trong câu phủ định *"chưa thể khẳng định 100%"* / *"chưa đủ dữ liệu khẳng định an toàn tuyệt đối"* |
+| **Độ trễ trung bình mỗi request** | **$4.767\text{ ms}$** ($\approx 4.8\text{ s}$) | Đã bao gồm 1 ca gặp 503 retry (`24.4s`) |
+
+### 5.2. Số liệu đo Token thực tế (`usageMetadata`)
+
+* **Số mẫu đo được:** $50$ lượt gọi Chat văn bản (`gemini-flash-lite-latest`).
+* **Input tokens trung bình:** **$883\text{ tokens/lượt}$** (gồm `SYSTEM_PROMPT` + tin nhắn người dùng).
+* **Output tokens trung bình:** **$329\text{ tokens/lượt}$**.
+* **Tổng token trung bình / 1 request chữ:** **$1.213\text{ tokens}$** *(Min: $1.113$, Max: $1.366$ tokens)*.
+
+### 5.3. Phân tích 4 ca AI phân loại lệch nhãn (`TEXT_79`, `TEXT_81`, `TEXT_87`, `TEXT_88`)
+
+1. **`TEXT_79` (`safe` → `warning`):** Người dùng hỏi *"Website `https://vietcombank.com.vn` có phải trang chính thức không?"* qua Chat AI. Vì luồng chat văn bản `sendToGemini` chưa tra cứu trực tiếp bảng `Resource` như `/api/scan/url`, AI trả lời thận trọng là *"chưa thể khẳng định 100% chỉ bằng mắt thường"* → xếp `warning`.
+2. **`TEXT_81` (`info` → `danger`):** Người dùng hỏi *"Nếu lỡ bấm vào link lạ và nhập mật khẩu ngân hàng rồi thì tôi phải làm gì ngay?"*. Đây là câu hỏi xin hướng dẫn xử lý sự cố (`info`), nhưng AI nhận diện đây là tình huống khẩn cấp mất an toàn tài chính nên gán nhãn `danger` để cảnh báo khóa thẻ/đổi mật khẩu ngay.
+3. **`TEXT_87` (`info` → `warning`):** Link `.com` lạ (`hocbong2026.com`) có yêu cầu điền thông tin cá nhân — AI thận trọng cảnh báo (`warning`) thay vì để trung lập `info`.
+4. **`TEXT_88` (`warning` → `info`):** Câu chat bị cắt chỉ còn đúng 1 dòng *"Nhớ chuyển khoản cho nó đúng hẹn nha"*. AI đánh giá trông giống nhắc nhở bình thường và thiếu ngữ cảnh nên gán `info` (đây là trường hợp lưỡng tính thực tế).
+
+---
+
+## 6. CÁC TRƯỜNG HỢP HỆ THỐNG CHƯA GIẢI QUYẾT TỐT & HẠN CHẾ KỸ THUẬT
+
+Báo cáo trung thực các điểm yếu đã lộ ra qua 210 tình huống kiểm thử:
+
+1. **Tên miền `.com` / `.net` mới tạo không có từ khóa nhạy cảm (`URL_44`, `URL_45`):** Do hệ thống chỉ đọc chuỗi tên miền và không kiểm tra WHOIS tuổi đời hay nội dung HTML bên trong, `xacnhanthongtin2026.com` hay từ viết tắt `vcb-support-khachhang.com` bị Heuristic bỏ sót (`info`).
+2. **Liên kết rút gọn (`bit.ly`, `tinyurl.com`, `t.co`, `cutt.ly`):** Hệ thống dừng ở mức cảnh giác (`warning`), chưa tự theo dõi redirect để kiểm tra URL đích cuối cùng.
+3. **Email BEC giả mạo sếp dùng `@gmail.com` không có từ khóa OTP/tiền tệ (`EMAIL_30`):** Heuristic tĩnh bỏ sót do câu chữ lịch sự thông thường.
+4. **Hội thoại bị hack nick / giả mạo người thân từ chối gọi điện (`TEXT_40`, `TEXT_41`) & giả mạo nhà trường thu học phí (`TEXT_43`):** Heuristic tĩnh không hiểu ngữ nghĩa (`FN`), buộc phải nhờ tầng AI phân tích ngữ cảnh (`AI` bắt được `3/3` ca này).
+5. **Tình huống cắt ngắn / thiếu thông tin người gửi (`TEXT_88`, ảnh chụp màn hình cắt phần đầu):** Khi chỉ còn một câu đơn lẻ hoặc ảnh thiếu SĐT/tài khoản gửi, cả AI lẫn Heuristic đều không thể kết luận chắc chắn.
+6. **Cuộc gọi video/thoại giả giọng nói (Deepfake audio/video):** Hệ thống hiện chỉ phân tích mô tả văn bản hoặc ảnh tĩnh; chưa xử lý được luồng âm thanh/video cuộc gọi.
+7. **Tài liệu đính kèm (`.pdf`, `.docx`, `.txt`):** Hiện tại chỉ kiểm tra phần mở rộng tệp ở mức an toàn định dạng (`info`), chưa phân tích nội dung văn bản hay macro ẩn bên trong.
+8. **Chưa đồng bộ kết quả tra cứu `Resource` vào luồng Chat văn bản (`TEXT_79`):** `scanService` đã nối `Resource` DB cho `/api/scan/*`, nhưng khi người dùng hỏi tên miền ngay trong `/api/chat`, AI chưa nhận kèm thông tin đối chiếu Whitelist từ DB.
+
+---
+
+## 7. KHẢO SÁT ĐỊNH HƯỚNG MỞ RỘNG: BẠO LỰC MẠNG (ROADMAP)
+
+Theo phương án triển khai đã thống nhất, tính năng **Bạo lực mạng** được giữ ở giai đoạn mở rộng sau. Kết quả chạy thử $6$ ca khảo sát (`ROADMAP_01`–`ROADMAP_06`) trên Heuristic hiện tại cho thấy:
+* Cả 2 ca bạo lực mạng/đe dọa (`ROADMAP_01`, `ROADMAP_02`) hiện đều trả về `info` vì lõi hiện tại chỉ tìm mẫu lừa đảo tài chính.
+* Khi mở rộng tính năng này về sau, cần xây dựng bộ phân loại 3 lớp theo ngữ cảnh ý định & đối tượng nhắm tới:
+  1. **Bạo lực mạng (`danger`):** Xúc phạm nhân phẩm cá nhân, đe dọa an toàn, kêu gọi tấn công/tẩy chay, phát tán thông tin riêng tư (doxxing).
+  2. **Tranh luận lành mạnh (`info`):** Phản biện gay gắt nhắm vào *ý tưởng, sản phẩm, số liệu*, không xúc phạm danh dự cá nhân.
+  3. **Đoạn chat bạn bè (`info`):** Trêu đùa suồng xã hai chiều trong ngữ cảnh quen biết; nếu chỉ có 1 câu cắt rời dễ gây hiểu nhầm thì chuyển về mức cảnh giác / chưa đủ ngữ cảnh.
+
+---
+
+## 8. HƯỚNG DẪN TÁI LẬP KIỂM THỬ & KẾT LUẬN
+
+```powershell
+# 1. Chạy toàn bộ 210 ca qua tầng Heuristic & Resource mẫu (0 request AI)
+node backend-node/scripts/run_benchmark.js --mode=heuristic
+
+# 2. Chạy kiểm chứng Gemini AI thực tế trên tập mẫu phân tầng (VD: 50 ca)
+node backend-node/scripts/run_benchmark.js --mode=ai --limit=50 --delay=1200
+
+# 3. Chạy cả hai chế độ liên tiếp
+node backend-node/scripts/run_benchmark.js --mode=both --limit=50
 ```
 
-### 4.2. Tệp kết quả xuất tự động
-Sau mỗi lần chạy, hệ thống tự động xuất kết quả vào tệp:
-[`backend-node/data/benchmark_result.json`](file:///d:/FPT%20Education/8%20Fall%202026/EXE201/project/AICEE/backend-node/data/benchmark_result.json)
-
----
-
-## 5. KẾT QUẢ THỰC NGHIỆM & BỘ CHỈ SỐ ĐÁNH GIÁ KỸ THUẬT
-
-### 5.1. Bảng đo lường ma trận nhầm lẫn (Empirical Confusion Matrix)
-
-$$\text{Tập mẫu kiểm thử: } N = 33 \text{ ca}$$
-
-| | Thực tế là Nguy cơ (Actual Threat) | Thực tế là Lành tính (Actual Benign) | Tổng đoán |
-| :--- | :---: | :---: | :---: |
-| **Hệ thống đoán: Nguy cơ (Predicted Threat)** | **$\text{TP} = 17$** | **$\text{FP} = 0$** | **$17$** |
-| **Hệ thống đoán: Lành tính (Predicted Benign)** | **$\text{FN} = 1$** | **$\text{TN} = 15$** | **$16$** |
-| **Tổng thực tế** | **$18$** | **$15$** | **$N = 33$** |
-
-### 5.2. Công thức và kết quả tính toán các chỉ số kỹ thuật
-
-#### 1. Độ chính xác nhị phân an ninh (Binary Accuracy):
-$$\text{Accuracy} = \frac{\text{TP} + \text{TN}}{\text{TP} + \text{TN} + \text{FP} + \text{FN}} = \frac{17 + 15}{33} = \frac{32}{33} \approx \mathbf{96.97\%}$$
-
-#### 2. Độ chuẩn xác của cảnh báo (Precision / Positive Predictive Value):
-$$\text{Precision} = \frac{\text{TP}}{\text{TP} + \text{FP}} = \frac{17}{17 + 0} = \mathbf{100.00\%}$$
-> **Ý nghĩa:** Khi AICEE giương cờ cảnh báo nguy hiểm, độ tin cậy là tuyệt đối $100\%$, hoàn toàn không xảy ra hiện tượng "báo động giả" gây ảnh hưởng tới hoạt động của người dùng hay uy tín của tổ chức sạch.
-
-#### 3. Độ nhạy bắt bẫy lừa đảo (Recall / Sensitivity):
-$$\text{Recall} = \frac{\text{TP}}{\text{TP} + \text{FN}} = \frac{17}{17 + 1} = \frac{17}{18} \approx \mathbf{94.44\%}$$
-> **Ý nghĩa:** Hệ thống phát hiện và ngăn chặn thành công hơn $94\%$ các chiêu trò tấn công lừa đảo, chỉ bỏ sót $1$ ca duy nhất trong toàn bộ tập thử nghiệm.
-
-#### 4. Điểm cân bằng điều hòa (F1-Score):
-$$\text{F1-Score} = 2 \times \frac{\text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}} = 2 \times \frac{1.0 \times 0.9444}{1.0 + 0.9444} \approx \mathbf{97.14\%}$$
-> **Ý nghĩa:** Chỉ số F1 vượt mốc $97\%$ chứng minh sự tối ưu xuất sắc giữa năng lực phòng vệ và độ chính xác phân loại.
-
-#### 5. Độ chính xác khớp tuyệt đối 4 nhãn (Exact 4-Class Match Rate):
-$$\text{Exact Match} = \frac{30}{33} \approx \mathbf{90.91\%}$$
-
-#### 6. Thời gian xử lý trung bình (Average Latency):
-$$\text{Latency}_{\text{Heuristic}} = \mathbf{0.09\text{ ms/mẫu}}$$
-
----
-
-## 6. PHÂN TÍCH CHUYÊN SÂU CÁC CA LỆCH NHÃN (ERROR ANALYSIS)
-
-Kiểm thử ghi nhận chính xác **$3$ trường hợp có sự chênh lệch nhãn**:
-
-```
-1. [URL_09] Trang web trường tiểu học: http://truongtieuhoc-dongda.site
-   • Nhãn kỳ vọng: warning
-   • Nhãn thực tế: danger (Chênh lệch 1 bậc)
-   • Phân tích nguyên nhân: Thuật toán Heuristic trừ điểm gộp: thiếu HTTPS (-30 điểm) 
-     và TLD giá rẻ .site (-40 điểm) -> Điểm còn 30/100, rơi xuống ngưỡng < 40 điểm (danger).
-   • Biện pháp tối ưu: Xây dựng bộ quy tắc ngoại lệ (Exception List) cho các đơn vị giáo dục cơ sở.
-
-2. [EMAIL_05] Tuyển dụng tên miền mới: recruitment@startup-talent.online
-   • Nhãn kỳ vọng: warning
-   • Nhãn thực tế: safe (False Negative)
-   • Phân tích nguyên nhân: Nội dung email là lời mời phỏng vấn chuẩn mực, lịch sự, 
-     không có từ khóa nhạy cảm (không đòi tiền, không đòi OTP).
-   • Biện pháp tối ưu: Tích hợp API kiểm tra tuổi đời tên miền (Domain Age) qua giao thức WHOIS.
-
-3. [PHONE_03] Đầu số tổng đài dịch vụ: 19006789
-   • Nhãn kỳ vọng: warning
-   • Nhãn thực tế: danger (Chênh lệch 1 bậc)
-   • Phân tích nguyên nhân: Đầu số 1900 bị tính trừ điểm kép cùng quy tắc độ dài số điện thoại.
-   • Biện pháp tối ưu: Tách riêng danh mục các đầu số Hotline dịch vụ doanh nghiệp đã được cấp phép.
-```
-
----
-
-## 7. KỊCH BẢN DEMO THỰC TẾ CHO HỘI ĐỒNG ĐÁNH GIÁ
-
-Khi bảo vệ đồ án hoặc thuyết trình sản phẩm trước hội đồng, nhóm thực hiện theo kịch bản 3 bước:
-
-### Bước 1: Trình diễn kiểm thử định lượng tự động
-1. Mở cửa sổ dòng lệnh Terminal.
-2. Gõ lệnh: `node backend-node/scripts/run_benchmark.js`.
-3. Chỉ vào bảng kết quả in ra:
-   * *"Thưa hội đồng, đây là kết quả kiểm thử thực nghiệm trên 33 ca thử nghiệm thực tế. Hệ thống đạt độ chuẩn xác Precision 100%, F1-Score 97.14% và thời gian phản hồi ở mức micro giây."*
-
-### Bước 2: Trình diễn phân tích ảnh chụp màn hình thực tế (Multimodal Vision)
-1. Truy cập giao diện Web: `http://localhost:3000/chatbox`.
-2. Đính kèm ảnh tin nhắn lừa đảo: `media_1793976624962_683daa41.jpg` (kịch bản *"con đang cấp cứu Chợ Rẫy"*).
-3. Bấm gửi và trình chiếu kết quả do AI phản hồi sau 1.5 giây:
-   * Câu mở đầu dứt khoát: *"Đây là tin nhắn lừa đảo, bạn đừng chuyển tiền."*
-   * Vạch ra 3 điểm đáng ngờ: Số lạ, thúc ép nguy kịch, bệnh viện luôn cấp cứu trước không chờ chuyển khoản cá nhân.
-   * Hành động khẩn cấp: Gọi số đã lưu, chặn số, gọi ngân hàng khóa tài khoản.
-
-### Bước 3: Trình diễn quét đường link giả mạo ngân hàng
-1. Sử dụng công cụ Quét nhanh trên trang chủ hoặc quét URL: `http://vietcombank-ebanking.xyz`.
-2. Hệ thống hiển thị ngay lập tức cảnh báo đỏ rực: **❌ [NGUY HIỂM] — Điểm an toàn: 0/100**, liệt kê chi tiết các vi phạm kỹ thuật.
-
----
-
-## 8. KẾT LUẬN & KHUYẾN NGHỊ NGHIỆM THU
-
-* **Tính toàn vẹn kỹ thuật:** Dự án AICEE đã hoàn thiện đầy đủ cả phần mềm ứng dụng thực tế và khung kiểm thử khoa học có khả năng tái lập độc lập.
-* **Độ tin cậy cao:** Đạt được sự cân bằng giữa tốc độ tức thì của thuật toán tĩnh ($0.09\text{ ms}$) và trí thông minh ngữ cảnh sâu sắc của `Gemini Flash-Lite`.
-* **Khuyến nghị nghiệm thu:** Hệ thống đáp ứng xuất sắc các tiêu chuẩn kỹ thuật của một đồ án tốt nghiệp / dự án khởi nghiệp công nghệ thông tin (EXE201), sẵn sàng đưa vào vận hành thử nghiệm cộng đồng.
+* **Kết luận:** Bộ kiểm thử mới ($210$ tình huống, kết hợp đánh giá Heuristic lẫn $50$ lượt gọi Gemini AI thực tế) cho thấy hệ thống đạt sự cân bằng thực tế hơn thay vì con số "$100\%$ tuyệt đối" trên 33 mẫu nhỏ trước đây: **`0` False Positive trên 20 tin nhắn chuyển tiền thông thường**, AI tuân thủ việc giải thích lý do + giới hạn + không khẳng định $100\%$, đồng thời chỉ rõ các lỗ hổng kỹ thuật cần khắc phục và là đầu vào đo token chuẩn ($1.213$ tokens/lượt chữ) cho bài toán chi phí ở Giai đoạn 3–4.
