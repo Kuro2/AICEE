@@ -59,7 +59,8 @@ router.post('/', optionalAuth, checkScanLimit, async (req, res) => {
       aiResponse = {
         text: fileResults.map(r => r.text).join('\n\n---\n\n'),
         status: fileResults.some(r => r.status === 'danger') ? 'danger' :
-                fileResults.some(r => r.status === 'warning') ? 'warning' : 'safe',
+                fileResults.some(r => r.status === 'warning') ? 'warning' :
+                fileResults.every(r => r.status === 'safe') ? 'safe' : 'info',
         recommendations: [...new Set(fileResults.flatMap(r => r.recommendations || []))]
       };
     } else {

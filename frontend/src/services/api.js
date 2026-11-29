@@ -179,6 +179,9 @@ export const chatAPI = {
 // ── Scan API ──────────────────────────────────────────────
 
 export const scanAPI = {
+  /** Thống kê kho dữ liệu & giới hạn hiện tại */
+  getStats: () => request('GET', '/scan/stats'),
+
   /** Kiểm tra URL */
   url: (url) => request('POST', '/scan/url', { url }),
 

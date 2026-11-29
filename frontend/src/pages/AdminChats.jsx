@@ -182,27 +182,27 @@ const AdminChats = () => {
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/30">
             <ShieldAlert className="w-3 h-3 shrink-0" />
-            Lừa đảo / Nguy hiểm
+            Rủi ro cao / Nghi lừa đảo
           </span>
         );
       case 'warning':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
             <AlertTriangle className="w-3 h-3 shrink-0" />
-            Cảnh báo / Nghi vấn
+            Cảnh giác / Cần xác minh
           </span>
         );
       case 'safe':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
             <CheckCircle2 className="w-3 h-3 shrink-0" />
-            An toàn
+            Ít dấu hiệu rủi ro
           </span>
         );
       default:
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-gray-300 border border-slate-700">
-            Tư vấn chung
+            Thông tin / Chưa rõ
           </span>
         );
     }

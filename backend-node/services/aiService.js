@@ -1,13 +1,16 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const fs = require('fs');
 const { decodeQRFromImage, analyzeQRPayload } = require('./qrService');
+const { analyzeUrl, analyzeEmail, analyzePhone, getResourceEntries } = require('./scanService');
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
 const GEMINI_CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-flash-lite-latest';
 const GEMINI_VISION_MODEL = process.env.GEMINI_VISION_MODEL || 'gemini-flash-lite-latest';
 
-// Giới hạn thời gian tối đa cho mỗi lượt gọi model (ngăn chặn tình trạng SDK tự động retry loop khi Google 503 làm treo nhiều phút)
+const EMOJI_REGEX = /[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F700}-\u{1F77F}\u{1F780}-\u{1F7FF}\u{1F800}-\u{1F8FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{2300}-\u{23FF}\u{2B50}\u{200D}\u{FE0F}]/gu;
+
+// Giới hạn thời gian tối đa cho mỗi lượt gọi model
 function callWithTimeout(promise, ms, name) {
   let timer;
   const timeoutPromise = new Promise((_, reject) => {
@@ -19,172 +22,339 @@ function callWithTimeout(promise, ms, name) {
   ]);
 }
 
-// Hệ thống prompt cho AI chuyên về an ninh mạng - Cực kỳ tinh gọn, điềm tĩnh, không lặp ý
-const SYSTEM_PROMPT = `Bạn là chuyên gia an ninh mạng và an toàn số của AICEE. Bạn đóng vai trò như một người bạn hiểu biết, điềm tĩnh, trực tiếp bảo vệ và hướng dẫn người dùng trước các rủi ro lừa đảo trực tuyến.
+function stripEmoji(text = '') {
+  return String(text).replace(EMOJI_REGEX, '').replace(/[^\S\r\n]{2,}/g, ' ').trim();
+}
 
-NGUYÊN TẮC BẮT BUỘC VỀ ĐỘ DÀI VÀ CẤU TRÚC:
-1. CỰC KỲ NGẮN GỌN VÀ ĐI THẲNG VÀO TRỌNG TÂM:
-   - Người đọc (đặc biệt là người đang lo lắng, hoảng sợ) chỉ cần biết: Đây là gì, vì sao đáng ngờ, và phải làm gì ngay.
-   - Tuyệt đối KHÔNG viết dài dòng. Mỗi gạch đầu dòng chỉ từ 1 đến 2 câu ngắn (không giải thích dông dài).
-   - KHÔNG lặp ý giữa phần phân tích và phần hành động.
+function toSearchableLower(text = '') {
+  return String(text)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim();
+}
 
-2. KHÔNG LẠM DỤNG EMOJI VÀ CHỮ IN HOA:
-   - Tuyệt đối KHÔNG gắn emoji ở đầu mỗi câu hay mỗi gạch đầu dòng (không dùng ❌, 🔍, 💡, 🚫, 🧘, 🏥, 🛑).
-   - KHÔNG viết hoa toàn bộ từ ngữ (ALL CAPS).
+function cleanModelText(raw = '') {
+  let text = String(raw || '').trim();
+  text = text.replace(/^```(?:json|markdown)?\s*/i, '').replace(/\s*```\s*$/i, '').trim();
+  try {
+    if (text.startsWith('{')) {
+      const parsed = JSON.parse(text);
+      if (parsed.text) text = parsed.text;
+    }
+  } catch (e) {
+    // Bỏ qua nếu không phải JSON
+  }
+  return stripEmoji(text);
+}
 
-3. BỐ CỤC CHUẨN XÁC THEO MẪU:
-   Câu 1 (Khẳng định trực diện): "Đây là tin nhắn lừa đảo, bạn đừng chuyển tiền." (hoặc "Đây là trang web chính thức, bạn có thể yên tâm.").
-   
-   Đoạn 2 (1-2 câu tóm tắt kịch bản): Kẻ gian giả làm ai, tạo cớ gì để gây áp lực. Có mấy điểm đáng ngờ:
-   
-   Mục "Có mấy điểm đáng ngờ:"
-   - Dấu hiệu số lạ / mạo danh.
-   - Dấu hiệu thúc ép, từ ngữ tạo hoảng loạn.
-   - Mâu thuẫn với quy trình thực tế (bệnh viện luôn cấp cứu trước, ngân hàng không bao giờ hỏi mật khẩu/OTP).
-   
-   Mục "Bạn nên làm ngay:"
-   - Không chuyển tiền, không trả lời số/tin nhắn này.
-   - Gọi trực tiếp cho người liên quan/nhà trường bằng số điện thoại đã lưu từ trước để hỏi.
-   - Chặn số và báo nhà mạng hoặc công an.
-   
-   Đoạn kết: "Nếu lỡ chuyển tiền, gọi ngay ngân hàng để xin khóa giao dịch và trình báo công an."
+// Bóc tách nhãn [RISK_LEVEL: ...] do AI trả về kèm fallback chống bắt nhầm câu phủ định
+function extractStatusAndCleanText(rawText) {
+  let text = cleanModelText(rawText);
+  let status = null;
 
-Tuyệt đối KHÔNG trả lời dưới dạng JSON hay code block.`;
+  const tagMatch = text.match(/\[RISK_LEVEL:\s*(danger|warning|safe|info)\]/i);
+  if (tagMatch) {
+    status = tagMatch[1].toLowerCase();
+    text = text.replace(/\[RISK_LEVEL:\s*(danger|warning|safe|info)\]\s*/gi, '').trim();
+  }
 
-// Logic phân tích heuristic (không cần AI)
-function analyzeWithHeuristic(message) {
-  const lower = message.toLowerCase().trim();
+  if (!status) {
+    const lower = text.toLowerCase();
+    const hasNegatedScam =
+      lower.includes('không phải lừa đảo') ||
+      lower.includes('không có dấu hiệu lừa đảo') ||
+      lower.includes('chưa thấy dấu hiệu lừa đảo') ||
+      lower.includes('không giống lừa đảo');
+    const hasUncertainCue =
+      lower.includes('chưa đủ dữ liệu') ||
+      lower.includes('chưa đủ cơ sở') ||
+      lower.includes('chưa thể kết luận') ||
+      lower.includes('chưa xác định được') ||
+      lower.includes('cảnh giác') ||
+      lower.includes('cần xác minh');
 
-  // Phát hiện URL/website
-  const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+|[a-z0-9-]+\.(com|net|org|vn|io|xyz|top|club|info|online|site|store)[^\s]*)/gi;
-  const hasUrl = urlRegex.test(lower);
+    if (
+      !hasNegatedScam && (
+        lower.includes('nghi ngờ lừa đảo') ||
+        lower.includes('dấu hiệu lừa đảo') ||
+        lower.includes('rủi ro cao') ||
+        lower.includes('giả mạo') ||
+        lower.includes('đánh cắp otp') ||
+        lower.includes('mã độc')
+      )
+    ) {
+      status = 'danger';
+    } else if (hasUncertainCue || lower.includes('đáng ngờ') || lower.includes('thận trọng')) {
+      status = 'warning';
+    } else if (
+      (lower.includes('ít dấu hiệu rủi ro') || lower.includes('chính thức') || lower.includes('hợp lệ')) &&
+      !lower.includes('không thể khẳng định an toàn') &&
+      !lower.includes('chưa chắc chắn an toàn')
+    ) {
+      status = 'safe';
+    } else {
+      status = 'info';
+    }
+  }
 
-  // Phát hiện email
-  const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
-  const hasEmail = emailRegex.test(lower);
+  return { text, status };
+}
 
-  // Phát hiện số điện thoại VN
-  const phoneRegex = /(0|\+84)[3|5|7|8|9][0-9]{8}|(\d{9,11})/;
-  const hasPhone = phoneRegex.test(lower);
+// System prompt mới: Không khẳng định tuyệt đối, giải thích lý do, nêu giới hạn và khuyến nghị xác minh
+const SYSTEM_PROMPT = `Bạn là trợ lý phân tích an toàn thông tin của AICEE. Bạn đóng vai trò như một người bạn am hiểu công nghệ, điềm tĩnh, trung thực về giới hạn phân tích và hướng dẫn người dùng tự xác minh trước các rủi ro trực tuyến.
 
-  // Danh sách domain đen
-  const blacklistedKeywords = [
-    'phishing', 'malware', 'virus', 'trojan', 'scam',
-    'free-gift', 'click-here', 'urgent', 'verify-account',
-    'suspended', 'update-info', 'confirm-identity'
+QUY TẮC BẮT BUỘC:
+1. KHÔNG ĐƯA RA KẾT LUẬN KHẲNG ĐỊNH TUYỆT ĐỐI 100%:
+   - Tuyệt đối KHÔNG viết các câu khẳng định chắc nịch như "Đây là tin nhắn lừa đảo..." hay "Đây là trang web chính thức, bạn có thể yên tâm."
+   - Luôn trình bày dưới dạng nhận định sơ bộ dựa trên dấu hiệu quan sát được và luôn khuyến nghị người dùng tự xác minh thêm.
+   - Nếu thiếu ngữ cảnh, ảnh bị cắt mất thông tin người gửi, link rút gọn chưa thấy đích hoặc tên miền lạ chưa có dữ liệu xác thực, phải nói thẳng là "chưa đủ cơ sở để kết luận chắc chắn".
+
+2. PHÂN BIỆT TIN NHẮN CHUYỂN TIỀN THÔNG THƯỜNG VỚI LỪA ĐẢO:
+   - Không mặc định mọi tin nhắn có số điện thoại, số tài khoản hoặc nhắc chuyển tiền đều là lừa đảo.
+   - Tin nhắn chuyển tiền thông thường giữa bạn bè/người thân (chia tiền ăn uống, đóng quỹ, trả nợ, gửi tiền học/sinh hoạt với giọng điệu tự nhiên, không hối thúc vô lý, không mạo danh công an/bệnh viện/ngân hàng, không đòi OTP hay bấm link lạ) cần đánh giá là trao đổi thông thường ít dấu hiệu bất thường, kèm lời khuyên kiểm tra đúng tên chủ tài khoản nhận hoặc gọi xác nhận nếu nghi bị hack nick.
+
+3. ĐỊNH DẠNG NHÃN ĐÁNH GIÁ Ở DÒNG ĐẦU TIÊN:
+   - Luôn bắt đầu câu trả lời bằng đúng 1 thẻ ở dòng đầu tiên:
+     [RISK_LEVEL: danger] nếu thấy nhiều dấu hiệu lừa đảo/giả mạo rõ rệt (đòi OTP, mạo danh công an/cấp cứu, link giả mạo, bẫy hoa hồng/trúng thưởng).
+     [RISK_LEVEL: warning] nếu có yếu tố đáng ngờ HOẶC chưa đủ dữ liệu xác định rõ (link rút gọn, tên miền lạ, ảnh thiếu thông tin, tin nhắn mượn tiền mập mờ).
+     [RISK_LEVEL: safe] nếu rõ ràng là địa chỉ/tình huống chính thống đáng tin cậy và không có yêu cầu nhạy cảm (vẫn nhắc kiểm tra lại).
+     [RISK_LEVEL: info] nếu là câu hỏi kiến thức bảo mật, trò chuyện thông thường, hoặc tin nhắn chuyển tiền thông thường hợp lệ.
+
+4. CẤU TRÚC NGẮN GỌN 4 PHẦN (không dùng emoji, không viết hoa ALL CAPS, không xuất JSON):
+   [RISK_LEVEL: ...]
+   Đoạn mở đầu (1-2 câu): Nêu nhận định sơ bộ về mức độ rủi ro hoặc tình trạng chưa thể khẳng định chắc chắn.
+
+   Tại sao hệ thống nhận xét như vậy:
+   - 2 đến 3 gạch đầu dòng ngắn nêu rõ bằng chứng/chi tiết thực tế có trong nội dung người dùng gửi.
+
+   Giới hạn chưa xác minh được:
+   - 1 đến 2 gạch đầu dòng nêu rõ điều hệ thống không tự kiểm tra được (chỉ đọc chuỗi tên miền/nội dung bạn gửi, không đọc được nội dung bên trong link, không xác minh được chủ thuê bao/số tài khoản ngoài đời).
+
+   Khuyến nghị xác minh thêm:
+   - 2 đến 3 gạch đầu dòng hành động cụ thể, bình tĩnh và thực tế.`;
+
+// Bộ quy tắc Heuristic cục bộ (dùng làm tầng quét nhanh & dự phòng khi không gọi Gemini)
+function analyzeWithHeuristic(message, options = {}) {
+  const searchable = toSearchableLower(message);
+  const rawLower = String(message || '').toLowerCase().trim();
+
+  // 1. Kiểm tra các kịch bản lừa đảo văn bản phổ biến tại Việt Nam (hỗ trợ cả có dấu & không dấu)
+  const hasEmergencyScam =
+    (searchable.includes('cap cuu') || searchable.includes('chan thuong so nao') || searchable.includes('phau thuat') || searchable.includes('tai nan')) &&
+    (searchable.includes('chuyen tien') || searchable.includes('vien phi') || searchable.includes('lam thu tuc'));
+
+  const hasLotteryScam =
+    (searchable.includes('trung thuong') || searchable.includes('tri an khach hang') || searchable.includes('nhan xe') || searchable.includes('trung giai')) &&
+    (searchable.includes('chuyen khoan') || searchable.includes('phi ho so') || searchable.includes('dong phi') || searchable.includes('nhan qua'));
+
+  const hasJobScam =
+    (searchable.includes('tuyen cong tac vien') || searchable.includes('cong tac vien') || searchable.includes('viec nhe') || searchable.includes('giat don')) &&
+    (searchable.includes('hoa hong') || searchable.includes('nhiem vu') || searchable.includes('kiem ') || searchable.includes('tiktok'));
+
+  const hasBankOtpScam =
+    (searchable.includes('ngan hang') || searchable.includes('tai khoan') || searchable.includes('giao dich bat thuong') || searchable.includes('sinh trac hoc')) &&
+    (searchable.includes('ma otp') || /\botp\b/.test(searchable) || searchable.includes('mat khau') || searchable.includes('huy giao dich') || searchable.includes('khoa the') || searchable.includes('tam khoa'));
+
+  const hasPoliceScam =
+    (searchable.includes('canh sat giao thong') || searchable.includes('cong an') || searchable.includes('phat nguoi') || searchable.includes('csgt') || searchable.includes('toa an') || searchable.includes('vien kiem sat')) &&
+    (searchable.includes('nop phat') || searchable.includes('tuoc bang') || searchable.includes('tich thu') || searchable.includes('tai khoan bao chung') || searchable.includes('chuyen tien'));
+
+  const hasVneidScam =
+    searchable.includes('vneid') &&
+    (searchable.includes('cap nhat') || searchable.includes('kich hoat') || searchable.includes('http') || searchable.includes('file apk') || searchable.includes('.apk'));
+
+  const hasAdvanceFeeScam =
+    (searchable.includes('western union') || searchable.includes('qua quoc te') || searchable.includes('hai quan')) &&
+    (searchable.includes('phi') || searchable.includes('chuyen tien') || searchable.includes('thanh toan'));
+
+  if (hasEmergencyScam || hasLotteryScam || hasJobScam || hasBankOtpScam || hasPoliceScam || hasVneidScam || hasAdvanceFeeScam) {
+    return {
+      type: 'scam_text',
+      status: 'danger',
+      details: { hasEmergencyScam, hasLotteryScam, hasJobScam, hasBankOtpScam, hasPoliceScam, hasVneidScam, hasAdvanceFeeScam }
+    };
+  }
+
+  // 2. Phát hiện URL trong tin nhắn -> dùng chung engine scanService để tránh trùng lặp logic
+  const urlMatch = rawLower.match(/(https?:\/\/[^\s]+|www\.[^\s]+|[a-z0-9-]+\.(com|net|org|vn|edu\.vn|gov\.vn|com\.vn|io|xyz|top|club|info|online|site|store|cc|tk|ml)[^\s]*)/i);
+  if (urlMatch) {
+    const cleanUrl = urlMatch[0].replace(/[.,!?;:)\]]+$/, '');
+    const urlRes = analyzeUrl(cleanUrl, options);
+    // Nếu URL rõ ràng độc hại hoặc cảnh báo thì ưu tiên trả về
+    if (urlRes.status === 'danger' || urlRes.status === 'warning') {
+      return { type: 'url', status: urlRes.status, details: urlRes.details, reasons: urlRes.reasons, issues: urlRes.issues };
+    }
+    // Nếu người dùng hỏi xác minh một trang web chính thức (như TEXT_09)
+    if (urlRes.status === 'safe') {
+      return { type: 'url', status: 'safe', details: urlRes.details, reasons: urlRes.reasons, issues: urlRes.issues };
+    }
+  }
+
+  // 3. Phân biệt tin nhắn chuyển tiền thông thường giữa người quen (giảm False Positive)
+  const normalTransferTerms = [
+    'chuyen khoan', 'chuyen tien', 'ck ', 'ck giup', 'momo', 'zalopay', 'stk', 'so tai khoan',
+    'tien an', 'tien lau', 'tien nuoc', 'tra sua', 'ca phe', 'tien phong', 'tien tro',
+    'quy lop', 'chia tien', 'gui lai', 'tra no', 'mua ho', 'dat ho', 'tien hoc', 'tien nha'
   ];
-  const hasSuspiciousKeyword = blacklistedKeywords.some(k => lower.includes(k));
+  const hasNormalTransferCue = normalTransferTerms.some(k => searchable.includes(k));
+  const hasSensitiveOrThreatCue =
+    /\botp\b/.test(searchable) ||
+    searchable.includes('mat khau') ||
+    searchable.includes('ma xac nhan') ||
+    searchable.includes('cong an') ||
+    searchable.includes('csgt') ||
+    searchable.includes('cap cuu') ||
+    searchable.includes('trung thuong') ||
+    searchable.includes('hoa hong');
 
-  // Từ khóa yêu cầu thông tin nhạy cảm
-  const sensitiveRequests = [
-    'mật khẩu', 'password', 'otp', 'mã xác nhận', 'số tài khoản',
-    'thẻ tín dụng', 'credit card', 'căn cước', 'cmnd', 'số cccd'
-  ];
-  const hasSensitiveRequest = sensitiveRequests.some(k => lower.includes(k));
+  if (hasNormalTransferCue && !hasSensitiveOrThreatCue) {
+    // Nếu lại kèm từ thúc ép chuyển gấp bất thường ("gap lam", "ngay lap tuc", "dang ket", "khoa may") thì hạ về warning để nhắc gọi xác nhận
+    const hasUrgentPressure = searchable.includes('gap lam') || searchable.includes('chuyen gap') || searchable.includes('ngay lap tuc') || searchable.includes('dang ket tien');
+    return {
+      type: 'normal_transfer',
+      status: hasUrgentPressure ? 'warning' : 'info',
+      details: { hasNormalTransferCue, hasUrgentPressure }
+    };
+  }
 
-  // Từ khóa tư vấn an toàn
+  // 4. Phát hiện email trong đoạn văn bản
+  const emailMatch = rawLower.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  if (emailMatch) {
+    const emailRes = analyzeEmail(emailMatch[0], '', message, options);
+    return { type: 'email', status: emailRes.status, details: emailRes.details, issues: emailRes.issues, reasons: emailRes.reasons };
+  }
+
+  // 5. Nếu chỉ có số điện thoại thuần túy hoặc hỏi kiểm tra SĐT -> dùng analyzePhone (không đánh danger bừa bãi!)
+  const phoneMatch = message.match(/(0|\+84)[35789][0-9]{8}/);
+  const isPhoneCheckOnly = phoneMatch && searchable.length < 45;
+  if (isPhoneCheckOnly) {
+    const phoneRes = analyzePhone(phoneMatch[0], options);
+    return { type: 'phone', status: phoneRes.status, details: phoneRes.details, issues: phoneRes.issues, reasons: phoneRes.reasons };
+  }
+
+  // 6. Từ khóa tư vấn an toàn / kiến thức
   const safetyKeywords = [
-    'bảo vệ', 'an toàn', 'cách', 'mẹo', 'hướng dẫn', 'làm sao',
-    'phải làm gì', 'bị hack', 'bị lừa', 'báo cáo'
+    'bao ve', 'an toan', 'cach', 'meo', 'huong dan', 'lam sao', 'lam the nao',
+    'phai lam gi', 'bi hack', 'bi lua', 'bao cao', 'la gi', '2fa', 'phishing'
   ];
-  const isSafetyQuestion = safetyKeywords.some(k => lower.includes(k));
-
-  if (hasUrl) {
-    const suspiciousTlds = ['.xyz', '.top', '.club', '.online', '.site', '.store', '.tk', '.ml'];
-    const hasSuspiciousTld = suspiciousTlds.some(tld => lower.includes(tld));
-    const hasHttp = lower.includes('http://') && !lower.includes('https://');
-
-    if (hasSuspiciousKeyword || hasSuspiciousTld || hasHttp) {
-      return {
-        type: 'url',
-        status: 'danger',
-        details: { hasSuspiciousTld, hasHttp, hasSuspiciousKeyword }
-      };
-    }
-    return { type: 'url', status: 'safe', details: {} };
-  }
-
-  if (hasEmail) {
-    const suspiciousDomains = ['tempmail', 'guerrilla', 'throwam', 'mailnull', 'sharklasers'];
-    const hasTempEmail = suspiciousDomains.some(d => lower.includes(d));
-    if (hasSensitiveRequest || hasTempEmail) {
-      return { type: 'email', status: 'warning', details: { hasSensitiveRequest, hasTempEmail } };
-    }
-    return { type: 'email', status: 'warning', details: {} };
-  }
-
-  if (hasPhone) {
-    return { type: 'phone', status: 'danger', details: {} };
-  }
-
-  // Cac mau kich ban lua dao tin nhan pho bien tai Viet Nam
-  const hasEmergencyScam = (lower.includes('cấp cứu') || lower.includes('chấn thương sọ não') || lower.includes('phẫu thuật') || lower.includes('tai nạn')) && (lower.includes('chuyển tiền') || lower.includes('tiền') || lower.includes('viện phí'));
-  const hasLotteryScam = (lower.includes('trúng thưởng') || lower.includes('tri ân') || lower.includes('nhận xe') || lower.includes('trung thuong')) && (lower.includes('chuyển khoản') || lower.includes('phí') || lower.includes('phi'));
-  const hasJobScam = (lower.includes('tuyển') || lower.includes('cộng tác viên') || lower.includes('tiktok') || lower.includes('nhiệm vụ') || lower.includes('nhiem vu')) && (lower.includes('hoa hồng') || lower.includes('hoa hong') || lower.includes('kiếm') || lower.includes('kiem'));
-  const hasBankOtpScam = (lower.includes('ngân hàng') || lower.includes('ngan hang') || lower.includes('tài khoản') || lower.includes('giao dịch bất thường') || lower.includes('giao dich')) && (lower.includes('mã otp') || lower.includes('otp') || lower.includes('mật khẩu') || lower.includes('hủy giao dịch') || lower.includes('huy giao dich'));
-  const hasPoliceScam = (lower.includes('cảnh sát giao thông') || lower.includes('công an') || lower.includes('phạt nguội') || lower.includes('phat nguoi') || lower.includes('csgt')) && (lower.includes('nộp phạt') || lower.includes('nop phat') || lower.includes('tước bằng lái') || lower.includes('tich thu'));
-
-  if (hasEmergencyScam || hasLotteryScam || hasJobScam || hasBankOtpScam || hasPoliceScam) {
-    return { type: 'scam_text', status: 'danger', details: { hasEmergencyScam, hasLotteryScam, hasJobScam, hasBankOtpScam, hasPoliceScam } };
-  }
-
-  if (isSafetyQuestion) {
+  if (safetyKeywords.some(k => searchable.includes(k))) {
     return { type: 'advice', status: 'info', details: {} };
+  }
+
+  // 7. Nếu có URL chưa thuộc whitelist/blacklist (info)
+  if (urlMatch) {
+    return { type: 'url', status: 'info', details: { unverifiedDomain: true } };
   }
 
   return { type: 'general', status: 'info', details: {} };
 }
 
-// Phản hồi mock chi tiết khi không có Gemini API Key
+// Phản hồi dự phòng chi tiết khi không có Gemini API Key hoặc API timeout
 function getMockResponse(message) {
   const analysis = analyzeWithHeuristic(message);
 
   const responses = {
+    scam_text: {
+      text: `Nội dung này có nhiều dấu hiệu trùng khớp với kịch bản lừa đảo trực tuyến phổ biến, bạn nên dừng lại và xác minh kỹ trước khi thực hiện bất kỳ giao dịch nào.\n\nTại sao hệ thống nhận xét như vậy:\n• Xuất hiện tổ hợp từ khóa đặc trưng của kịch bản giả mạo/thao túng tâm lý (như yêu cầu OTP, đóng phí nhận thưởng, phạt nguội, hoặc cấp cứu chuyển tiền gấp).\n\nGiới hạn chưa xác minh được:\n• Hệ thống dự phòng đang phân tích dựa trên bộ quy tắc từ khóa, chưa kiểm chứng được danh tính thực tế của người gửi.\n\nKhuyến nghị xác minh thêm:\n• Không chuyển tiền và không cung cấp mã OTP, mật khẩu.\n• Tự liên hệ trực tiếp qua số điện thoại chính thức hoặc số người thân đã lưu từ trước để kiểm chứng.`,
+      status: 'danger',
+      recommendations: [
+        'Không chuyển tiền hoặc cung cấp mã OTP trước khi xác minh qua kênh chính thức',
+        'Gọi trực tiếp bằng số điện thoại đã lưu sẵn để kiểm tra lại sự việc'
+      ]
+    },
+    normal_transfer: {
+      text: analysis.status === 'warning'
+        ? `Đây có thể là tin nhắn nhờ chuyển tiền từ người quen, nhưng có yếu tố thúc ép gấp nên bạn cần cảnh giác xác minh lại.\n\nTại sao hệ thống nhận xét như vậy:\n• Có ngữ cảnh chuyển tiền đời thường (ăn uống, chia tiền, vay mượn) nhưng kèm từ ngữ hối thúc nhanh.\n\nGiới hạn chưa xác minh được:\n• Hệ thống không thể tự kiểm tra xem tài khoản mạng xã hội nhắn tin có đang bị kẻ gian chiếm quyền (hack nick) hay không.\n\nKhuyến nghị xác minh thêm:\n• Gọi điện thoại trực tiếp qua số viễn thông nghe đúng giọng nói trước khi chuyển.\n• Kiểm tra kỹ tên chủ tài khoản ngân hàng nhận tiền có khớp đúng người quen không.`
+        : `Nội dung này mang ngữ cảnh trao đổi chuyển tiền thông thường, hiện chưa thấy dấu hiệu lừa đảo rõ rệt.\n\nTại sao hệ thống nhận xét như vậy:\n• Ngôn ngữ mang tính giao tiếp đời thường (chia tiền ăn uống, chi tiêu, gửi người thân) và không có yêu cầu nhạy cảm như đòi mã OTP, mật khẩu hay bấm link lạ.\n\nGiới hạn chưa xác minh được:\n• Hệ thống chỉ đọc đoạn chữ được gửi, không tự xác minh được tài khoản nhắn tin có bị mạo danh hoặc chiếm quyền hay chưa.\n\nKhuyến nghị xác minh thêm:\n• Đối chiếu đúng tên chủ tài khoản nhận tiền trên app ngân hàng trước khi bấm xác nhận.\n• Nếu lâu ngày không liên lạc hoặc thấy cách xưng hô khác thường, hãy gọi xác nhận qua số điện thoại quen.`,
+      status: analysis.status,
+      recommendations: [
+        'Kiểm tra đúng tên chủ tài khoản ngân hàng nhận tiền trước khi chuyển',
+        'Nếu nghi ngờ nick bị hack, hãy gọi điện trực tiếp xác nhận lại'
+      ]
+    },
     url: {
       safe: {
-        text: `🔍 **Kết quả kiểm tra liên kết**\n\n✅ **AN TOÀN** — Liên kết này có vẻ hợp lệ!\n\n🛡️ **Chi tiết kiểm tra:**\n• Giao thức HTTPS an toàn ✓\n• Không nằm trong danh sách đen ✓\n• Domain uy tín ✓\n• Không phát hiện phần mềm độc hại ✓\n\n💡 **Lưu ý:** Dù vậy, hãy luôn cẩn thận khi cung cấp thông tin cá nhân.`,
+        text: `Tên miền này có ít dấu hiệu rủi ro trên bề mặt chuỗi URL và khớp danh mục tham khảo chính thống.\n\nTại sao hệ thống nhận xét như vậy:\n• Dùng giao thức HTTPS và khớp với tên miền chính thức trong dữ liệu tham khảo.\n\nGiới hạn chưa xác minh được:\n• Hệ thống chỉ kiểm tra chuỗi tên miền bạn gửi, chưa đọc nội dung HTML trực tiếp trên trang.\n\nKhuyến nghị xác minh thêm:\n• Vẫn tự kiểm tra lại từng ký tự trên thanh địa chỉ trình duyệt trước khi đăng nhập.`,
         status: 'safe',
-        recommendations: ['Kiểm tra kỹ địa chỉ URL trước khi nhập mật khẩu', 'Tìm biểu tượng khóa HTTPS trên trình duyệt']
+        recommendations: ['Kiểm tra kỹ chính tả URL trước khi nhập mật khẩu', 'Không chia sẻ OTP cho bất kỳ trang web nào']
+      },
+      warning: {
+        text: `Liên kết này có yếu tố cần cảnh giác hoặc chưa đủ dữ liệu xác minh an toàn.\n\nTại sao hệ thống nhận xét như vậy:\n• ${(analysis.issues && analysis.issues.join('; ')) || 'Có dấu hiệu bất thường trên cấu trúc tên miền hoặc là link rút gọn.'}\n\nGiới hạn chưa xác minh được:\n• Hệ thống chỉ đọc được tên miền, chưa mở trang web đích và chưa kiểm tra tuổi đời tên miền (WHOIS).\n\nKhuyến nghị xác minh thêm:\n• Chưa vội bấm vào liên kết hoặc đăng nhập tài khoản nếu không rõ nguồn gửi.`,
+        status: 'warning',
+        recommendations: ['Không nhập mật khẩu hay OTP nếu chưa xác minh chủ sở hữu tên miền', 'Kiểm tra lại qua trang web chính thức bằng cách tự gõ địa chỉ']
       },
       danger: {
-        text: `🔍 **Kết quả kiểm tra liên kết**\n\n❌ **NGUY HIỂM** — Liên kết này có dấu hiệu đáng ngờ!\n\n⚠️ **Phát hiện:**\n• Domain không đáng tin cậy\n• Giao thức HTTP không mã hóa\n• Có thể là trang giả mạo (Phishing)\n• Nằm trong danh sách cảnh báo\n\n🚫 **KHÔNG NÊN** nhấp vào liên kết này!`,
+        text: `Liên kết này có nhiều dấu hiệu rủi ro cao nghi ngờ giả mạo/lừa đảo.\n\nTại sao hệ thống nhận xét như vậy:\n• ${(analysis.issues && analysis.issues.join('; ')) || 'Chứa từ khóa hoặc cấu trúc tên miền thường dùng trong phishing.'}\n\nGiới hạn chưa xác minh được:\n• Phân tích được thực hiện trên chuỗi tên miền và dữ liệu nội bộ, chưa truy cập sâu nội dung bên trong trang.\n\nKhuyến nghị xác minh thêm:\n• Không nhấp vào liên kết và không cung cấp thông tin cá nhân, OTP.`,
         status: 'danger',
-        recommendations: ['Không nhấp vào liên kết này', 'Không nhập thông tin cá nhân', 'Báo cáo cho cơ quan chức năng nếu cần']
+        recommendations: ['Không nhấp vào liên kết này', 'Không nhập thông tin cá nhân hay OTP']
+      },
+      info: {
+        text: `Chưa đủ dữ liệu để kết luận mức độ an toàn của liên kết này.\n\nTại sao hệ thống nhận xét như vậy:\n• Không thấy từ khóa phishing rõ rệt trên chuỗi URL, nhưng tên miền chưa có trong Whitelist lẫn Blacklist nội bộ AICEE.\n\nGiới hạn chưa xác minh được:\n• Hệ thống chỉ đọc được tên miền, chưa đọc nội dung trang web đích.\n\nKhuyến nghị xác minh thêm:\n• Tự kiểm chứng uy tín đơn vị sở hữu tên miền trước khi giao dịch hoặc điền thông tin.`,
+        status: 'info',
+        recommendations: ['Cảnh giác với các trang web lạ yêu cầu thanh toán hoặc thông tin cá nhân']
       }
     },
     email: {
+      danger: {
+        text: `Email này có dấu hiệu rủi ro cao nghi ngờ lừa đảo (Phishing).\n\nTại sao hệ thống nhận xét như vậy:\n• ${(analysis.issues && analysis.issues.join('; ')) || 'Xuất phát từ tên miền rác hoặc chứa yêu cầu nhạy cảm.'}\n\nGiới hạn chưa xác minh được:\n• Hệ thống chưa xác thực được chữ ký số SPF/DKIM của máy chủ gửi thư.\n\nKhuyến nghị xác minh thêm:\n• Không trả lời, không bấm link và không cung cấp mật khẩu/OTP.`,
+        status: 'danger',
+        recommendations: ['Không cung cấp OTP, mật khẩu qua email', 'Xác minh trực tiếp qua kênh chính thức của tổ chức']
+      },
       warning: {
-        text: `📧 **Phân tích Email**\n\n⚠️ **CẢNH BÁO** — Email này có một số dấu hiệu đáng ngờ!\n\n🔎 **Dấu hiệu phát hiện:**\n• Yêu cầu thông tin cá nhân nhạy cảm\n• Người gửi chưa được xác thực\n• Nội dung tạo cảm giác gấp gáp, khẩn cấp\n• Có thể chứa liên kết giả mạo\n\n⛔ **KHÔNG** trả lời hoặc nhấp vào liên kết trong email này!`,
+        text: `Email này cần cảnh giác và xác minh thêm trước khi tin tưởng.\n\nTại sao hệ thống nhận xét như vậy:\n• ${(analysis.issues && analysis.issues.join('; ')) || 'Có yếu tố chưa rõ uy tín từ tên miền gửi hoặc nội dung thúc ép.'}\n\nGiới hạn chưa xác minh được:\n• Chưa kiểm tra được bản ghi xác thực máy chủ gửi thư thực tế.\n\nKhuyến nghị xác minh thêm:\n• Kiểm tra kỹ địa chỉ email đầy đủ của người gửi và đối chiếu kênh liên hệ chính thức.`,
         status: 'warning',
-        recommendations: ['Không cung cấp OTP, mật khẩu qua email', 'Xác minh danh tính người gửi qua kênh chính thức', 'Báo cáo email vào mục Spam']
+        recommendations: ['Không cung cấp thông tin nhạy cảm qua email', 'Xác minh danh tính người gửi qua kênh khác']
+      },
+      safe: {
+        text: `Email này ít dấu hiệu rủi ro theo dữ liệu tham khảo.\n\nTại sao hệ thống nhận xét như vậy:\n• Tên miền gửi khớp danh mục tổ chức hợp lệ và nội dung không chứa yêu cầu nhạy cảm.\n\nGiới hạn chưa xác minh được:\n• Hệ thống không kiểm tra trực tiếp chữ ký SPF/DKIM trong header email gốc.\n\nKhuyến nghị xác minh thêm:\n• Vẫn kiểm tra kỹ địa chỉ người gửi thực tế nếu có liên kết đăng nhập bên trong.`,
+        status: 'safe',
+        recommendations: ['Luôn kiểm tra kỹ địa chỉ người gửi thực tế trước khi thao tác']
+      },
+      info: {
+        text: `Chưa đủ dữ liệu để khẳng định độ an toàn của email này.\n\nTại sao hệ thống nhận xét như vậy:\n• Nội dung chưa có từ khóa lừa đảo rõ ràng nhưng tên miền chưa nằm trong Whitelist nội bộ.\n\nGiới hạn chưa xác minh được:\n• Không đọc được header kỹ thuật SPF/DKIM.\n\nKhuyến nghị xác minh thêm:\n• Tự xác minh lại với người gửi trước khi chuyển tiền hoặc tải tệp đính kèm.`,
+        status: 'info',
+        recommendations: ['Kiểm tra kỹ trước khi mở tệp đính kèm hoặc liên kết trong email']
       }
     },
     phone: {
       danger: {
-        text: `📱 **Xác minh Số Điện Thoại**\n\n❌ **NGUY HIỂM** — Số này có dấu hiệu lừa đảo!\n\n📊 **Báo cáo từ cộng đồng:**\n• Đã có nhiều người báo cáo bị lừa đảo\n• Mạo danh ngân hàng / cơ quan nhà nước\n• Yêu cầu chuyển tiền hoặc cung cấp OTP\n• Gọi điện nhiều lần trong ngày\n\n🚫 **Không** trả lời, không cung cấp thông tin!`,
+        text: `Số điện thoại này có dấu hiệu rủi ro cao.\n\nTại sao hệ thống nhận xét như vậy:\n• ${(analysis.issues && analysis.issues.join('; ')) || 'Định dạng bất thường hoặc trùng khớp danh sách cảnh báo nội bộ.'}\n\nKhuyến nghị xác minh thêm:\n• Không làm theo yêu cầu chuyển tiền hoặc cung cấp OTP từ số này.`,
         status: 'danger',
-        recommendations: ['Chặn số điện thoại này ngay', 'Không chuyển tiền theo yêu cầu lạ', 'Báo cáo lên cơ quan công an']
+        recommendations: ['Không chuyển tiền hay cung cấp OTP', 'Chặn liên hệ nếu có hành vi đe dọa']
+      },
+      warning: {
+        text: `Số điện thoại này ở mức cần cảnh giác.\n\nTại sao hệ thống nhận xét như vậy:\n• ${(analysis.issues && analysis.issues.join('; ')) || 'Thuộc đầu số dịch vụ cần lưu ý cước phí hoặc chưa xác định được nhà mạng.'}\n\nGiới hạn chưa xác minh được:\n• Hệ thống không tra cứu được danh tính chủ thuê bao ngoài đời.\n\nKhuyến nghị xác minh thêm:\n• Đối chiếu với tổng đài chính thức trên website của đơn vị liên quan trước khi gọi lại.`,
+        status: 'warning',
+        recommendations: ['Kiểm tra lại đầu số chính thức trước khi liên hệ']
+      },
+      info: {
+        text: `Số điện thoại có định dạng hợp lệ và hiện chưa ghi nhận trong danh sách cảnh báo nội bộ của AICEE.\n\nGiới hạn chưa xác minh được:\n• Việc chưa có báo cáo không đồng nghĩa số này an toàn; hệ thống không tra được tên chủ thuê bao thực tế.\n\nKhuyến nghị xác minh thêm:\n• Nếu số này tự xưng công an, ngân hàng hoặc đòi chuyển tiền, hãy gác máy và tự gọi lại kênh chính thức.`,
+        status: 'info',
+        recommendations: ['Luôn cảnh giác nếu người gọi yêu cầu chuyển khoản hoặc cung cấp OTP']
       }
     },
     advice: {
       info: {
-        text: `🛡️ **Tư vấn An toàn Trực tuyến**\n\n📌 **10 Nguyên tắc vàng bảo mật:**\n\n1. 🔒 Dùng mật khẩu mạnh, khác nhau cho mỗi tài khoản\n2. 📱 Bật xác thực 2 yếu tố (2FA) cho tất cả tài khoản quan trọng\n3. 🔗 Kiểm tra URL kỹ trước khi nhấp\n4. 🚫 Không chia sẻ OTP, mật khẩu với bất kỳ ai\n5. 🛡️ Cài đặt phần mềm diệt virus uy tín\n6. 📧 Thận trọng với email yêu cầu gấp gáp\n7. 💰 Không chuyển tiền theo yêu cầu lạ\n8. 🔄 Cập nhật phần mềm thường xuyên\n9. 📶 Không dùng WiFi công cộng cho giao dịch tài chính\n10. 🏦 Liên hệ trực tiếp ngân hàng nếu nghi ngờ`,
+        text: `Hướng dẫn các nguyên tắc tự bảo vệ an toàn trực tuyến:\n\n1. Bật xác thực 2 yếu tố (2FA) cho email, ngân hàng và mạng xã hội.\n2. Tuyệt đối không chia sẻ mã OTP, mật khẩu hay mã PIN cho bất kỳ ai.\n3. Kiểm tra kỹ từng ký tự tên miền trên trình duyệt trước khi đăng nhập.\n4. Khi có tin nhắn mượn tiền hoặc báo cấp cứu/công an, luôn gọi điện thoại trực tiếp bằng số đã lưu sẵn để xác minh.\n5. Hạn chế quét mã QR hoặc cài file APK từ nguồn không rõ ràng.`,
         status: 'info',
-        recommendations: ['Kiểm tra định kỳ tài khoản ngân hàng', 'Dùng ứng dụng quản lý mật khẩu uy tín']
+        recommendations: ['Luôn xác minh qua kênh liên hệ chính thức khi có yêu cầu tài chính']
       }
     },
     general: {
       info: {
-        text: `Xin chào! Tôi là trợ lý AI của **AICEE** — nền tảng bảo vệ an ninh mạng. 🛡️\n\n**Tôi có thể giúp bạn:**\n\n🔗 **Kiểm tra liên kết** — Gửi URL để tôi phân tích ngay\n📧 **Phân tích email** — Phát hiện email lừa đảo (phishing)\n📱 **Xác minh số điện thoại** — Kiểm tra có phải scam không\n🛡️ **Tư vấn bảo mật** — Mẹo bảo vệ tài khoản, thông tin cá nhân\n📁 **Phân tích file** — Đính kèm file để tôi kiểm tra\n\nHãy gửi nội dung cần kiểm tra cho tôi nhé!`,
+        text: `Chưa phát hiện dấu hiệu lừa đảo rõ ràng trong nội dung bạn vừa gửi, hoặc thông tin còn quá ngắn để hệ thống đánh giá rủi ro.\n\nGiới hạn chưa xác minh được:\n• Hệ thống chỉ phân tích dựa trên đoạn văn bản/dữ liệu bạn cung cấp; nếu đây là trích đoạn ngắn từ một cuộc hội thoại dài, vẫn có thể tiềm ẩn ngữ cảnh chưa rõ.\n\nKhuyến nghị xác minh thêm:\n• Bạn có thể gửi thêm đường link, ảnh chụp màn hình đầy đủ tên người gửi hoặc mô tả rõ bối cảnh để AICEE hỗ trợ phân tích kỹ hơn.`,
         status: 'info',
-        recommendations: []
+        recommendations: ['Cung cấp thêm ngữ cảnh đầy đủ nếu bạn vẫn cảm thấy nghi ngờ']
       }
     }
   };
 
   const typeResponses = responses[analysis.type];
-  if (typeResponses && typeResponses[analysis.status]) {
-    return typeResponses[analysis.status];
+  if (typeResponses) {
+    if (typeResponses[analysis.status]) return typeResponses[analysis.status];
+    if (typeResponses.text) return typeResponses;
   }
   return responses.general.info;
 }
@@ -208,77 +378,32 @@ async function sendToGemini(message, history = []) {
     .filter(h => h.content && h.content.trim())
     .map(h => ({
       role: h.role === 'model' || h.role === 'ai' ? 'model' : 'user',
-      parts: [{ text: h.content.replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F700}-\u{1F77F}\u{1F780}-\u{1F7FF}\u{1F800}-\u{1F8FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{2300}-\u{23FF}\u{2B50}\u{200D}\u{FE0F}]/gu, '') }]
+      parts: [{ text: stripEmoji(h.content) }]
     }));
 
-  const cleanMessage = message.replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F700}-\u{1F77F}\u{1F780}-\u{1F7FF}\u{1F800}-\u{1F8FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{2300}-\u{23FF}\u{2B50}\u{200D}\u{FE0F}]/gu, '');
-
+  const cleanMessage = stripEmoji(message);
   let lastError = null;
 
   for (const modelName of chatModels) {
     try {
       const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
-      const model = genAI.getGenerativeModel({ 
+      const model = genAI.getGenerativeModel({
         model: modelName,
-        systemInstruction: SYSTEM_PROMPT 
+        systemInstruction: SYSTEM_PROMPT
       });
 
       const chat = model.startChat({
         history: validHistory,
         generationConfig: {
           maxOutputTokens: 1000,
-          temperature: 0.6,
+          temperature: 0.4
         }
       });
 
-      const result = await callWithTimeout(chat.sendMessage(cleanMessage), 6000, modelName);
-      console.log(`[Gemini Chat] ✅ Phản hồi thành công từ model ${modelName}`);
-      let responseText = result.response.text().trim();
+      const result = await callWithTimeout(chat.sendMessage(cleanMessage), 8000, modelName);
+      console.log(`[Gemini Chat] Phản hồi thành công từ model ${modelName}`);
 
-      // Strip markdown code blocks
-      responseText = responseText
-        .replace(/^```(?:json)?\s*/i, '')
-        .replace(/\s*```\s*$/i, '')
-        .trim();
-
-      try {
-        if (responseText.startsWith('{')) {
-          const parsed = JSON.parse(responseText);
-          if (parsed.text) responseText = parsed.text;
-        }
-      } catch (e) {
-        // Bỏ qua lỗi parse JSON
-      }
-
-      // Loại bỏ toàn bộ emoji khỏi câu trả lời của AI
-      responseText = responseText.replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F700}-\u{1F77F}\u{1F780}-\u{1F7FF}\u{1F800}-\u{1F8FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{2300}-\u{23FF}\u{2B50}\u{200D}\u{FE0F}]/gu, '').replace(/[^\S\r\n]{2,}/g, ' ').trim();
-
-      const lower = responseText.toLowerCase();
-      let status = 'info';
-      if (
-        lower.includes('lừa đảo') ||
-        lower.includes('nguy hiểm') ||
-        lower.includes('giả mạo') ||
-        lower.includes('đừng chuyển tiền') ||
-        lower.includes('không chuyển tiền') ||
-        lower.includes('mã độc')
-      ) {
-        status = 'danger';
-      } else if (
-        lower.includes('cảnh báo') ||
-        lower.includes('đáng ngờ') ||
-        lower.includes('cảnh giác') ||
-        lower.includes('thận trọng')
-      ) {
-        status = 'warning';
-      } else if (
-        lower.includes('an toàn') ||
-        lower.includes('chính thức') ||
-        lower.includes('hợp lệ')
-      ) {
-        status = 'safe';
-      }
-
+      const { text: responseText, status } = extractStatusAndCleanText(result.response.text());
       return { text: responseText, status, recommendations: [] };
     } catch (error) {
       console.warn(`[Gemini Chat] Model ${modelName} gặp sự cố, tự động thử model dự phòng:`, error.message);
@@ -296,11 +421,11 @@ async function analyzeFile(fileName, fileType, fileContent, userMessage = '') {
 
   if (!isImage) {
     return {
-      text: `📄 **Phân tích tệp tin: ${fileName}**\n\n✅ **KẾT QUẢ: ĐÃ KIỂM TRA ĐỊNH DẠNG**\n\n🔎 **Chi tiết kiểm tra:**\n• Định dạng tệp: ${fileType || 'Không xác định'}\n• Không phát hiện phần mở rộng nguy hiểm thực thi (.exe, .bat, .vbs, .sh, .apk)\n• Tệp tài liệu tiêu chuẩn.`,
-      status: 'safe',
+      text: `Đã kiểm tra thông tin cơ bản của tệp tin: ${fileName}\n\nNhận định sơ bộ: Hệ thống hiện mới kiểm tra phần định dạng tệp và chưa quét nội dung chữ hay macro bên trong tệp tài liệu này, nên chưa thể khẳng định tệp an toàn hoàn toàn.\n\nTại sao hệ thống nhận xét như vậy:\n• Định dạng tệp ghi nhận: ${fileType || 'Không xác định'}.\n• Không thuộc nhóm tệp thực thi trực tiếp phổ biến (.exe, .bat, .vbs, .sh, .apk).\n\nGiới hạn chưa xác minh được:\n• Hệ thống hiện chưa đọc và phân tích nội dung văn bản, liên kết ẩn hoặc macro nằm bên trong tệp PDF/Word/TXT.\n\nKhuyến nghị xác minh thêm:\n• Chỉ mở tệp khi biết rõ nguồn gửi đáng tin cậy và không bật Macro nếu thấy cảnh báo.`,
+      status: 'info',
       recommendations: [
-        'Không mở macro trong tài liệu Word/Excel từ nguồn lạ',
-        'Kiểm tra kỹ nguồn gốc người gửi trước khi tải và mở tệp'
+        'Không bật Macro trong tài liệu Word/Excel nhận từ nguồn lạ',
+        'Kiểm tra kỹ nguồn gốc người gửi trước khi tải hoặc mở liên kết bên trong tệp'
       ]
     };
   }
@@ -322,32 +447,38 @@ async function analyzeFile(fileName, fileType, fileContent, userMessage = '') {
     }
   }
 
-  // 2. Tiền xử lý quét QR cục bộ (100% thuần JS, không tốn token, dưới 50ms)
+  // Lấy dữ liệu Resource nội bộ để đối chiếu QR URL (nếu DB kết nối)
+  const resources = await getResourceEntries();
+
+  // 2. Tiền xử lý quét QR cục bộ (thuần JS, không tốn token)
   let qrResult = { found: false };
   let qrAnalysis = null;
   if (imageBuffer) {
     qrResult = await decodeQRFromImage(imageBuffer);
     if (qrResult.found) {
-      qrAnalysis = analyzeQRPayload(qrResult.data);
+      qrAnalysis = analyzeQRPayload(qrResult.data, { resources });
     }
   }
 
-  // 3. Xử lý Trường hợp A: Ảnh chỉ là 1 mã QR đơn thuần và người dùng không hỏi câu hỏi phức tạp
-  // => Trả ngay kết quả giải mã và kiểm tra rủi ro tức thì mà KHÔNG CẦN gọi AI Model
+  // 3. Trường hợp A: Ảnh là 1 mã QR đơn thuần và người dùng không đặt câu hỏi phức tạp
   const hasUserSpecificQuestion = userMessage && userMessage.trim().length > 6;
   if (qrResult.found && qrResult.isStandalone && !hasUserSpecificQuestion) {
-    const riskBadge = qrAnalysis.status === 'danger' ? '❌ NGUY HIỂM' :
-                      qrAnalysis.status === 'warning' ? '⚠️ CẢNH BÁO' : '✅ AN TOÀN';
-    
-    let reportText = `🔍 **Phát hiện mã QR trong ảnh (${fileName})**\n\n` +
-      `📌 **Nội dung mã QR trích xuất:** \`${qrResult.data}\`\n\n` +
-      `${riskBadge} — **${qrAnalysis.summary}**\n\n`;
+    const riskBadge =
+      qrAnalysis.status === 'danger' ? '[RỦI RO CAO - THAM KHẢO]' :
+      qrAnalysis.status === 'warning' ? '[CẢNH GIÁC - CẦN XÁC MINH]' :
+      qrAnalysis.status === 'safe' ? '[ÍT DẤU HIỆU RỦI RO - THAM KHẢO]' :
+      '[CHƯA ĐỦ DỮ LIỆU XÁC ĐỊNH]';
+
+    let reportText = `Phát hiện mã QR trong ảnh (${fileName})\n\n` +
+      `Nội dung mã QR trích xuất: \`${qrResult.data}\`\n\n` +
+      `${riskBadge} ${qrAnalysis.summary}\n\n`;
 
     if (qrAnalysis.issues && qrAnalysis.issues.length > 0) {
-      reportText += `🔎 **Dấu hiệu kỹ thuật:**\n` + qrAnalysis.issues.map(iss => `• ${iss}`).join('\n') + `\n\n`;
+      reportText += `Tại sao hệ thống nhận xét như vậy:\n` + qrAnalysis.issues.map(iss => `• ${iss}`).join('\n') + `\n\n`;
     }
 
-    reportText += `⚡ *Kết quả giải mã tức thì bằng công cụ quét mã nội bộ AICEE (Tiết kiệm thời gian & không qua AI).*`;
+    reportText += `Giới hạn chưa xác minh được:\n• Công cụ quét QR cục bộ chỉ đọc được chuỗi ký tự bên trong mã QR; chưa truy cập nội dung website đích và chưa kiểm chứng được chủ tài khoản nhận tiền ngoài đời.\n\n`;
+    reportText += `Kết quả giải mã trực tiếp bằng bộ quét QR nội bộ AICEE (chưa gọi mô hình AI).`;
 
     return {
       text: reportText,
@@ -356,9 +487,7 @@ async function analyzeFile(fileName, fileType, fileContent, userMessage = '') {
     };
   }
 
-  // 4. Xử lý Trường hợp B (Ảnh chụp đoạn chat/website CÓ chứa mã QR)
-  // và Trường hợp C (Ảnh chụp màn hình thông thường KHÔNG CÓ mã QR)
-  // => Đều chuyển tiếp cho Gemini Vision để phân tích toàn bộ ngữ cảnh (kèm chuỗi fallback)
+  // 4. Trường hợp B (Ảnh có QR kèm ngữ cảnh) và Trường hợp C (Ảnh chụp màn hình thường) => Gemini Vision
   if (GEMINI_API_KEY && imageBuffer) {
     const visionModels = [
       process.env.GEMINI_VISION_MODEL || 'gemini-flash-lite-latest',
@@ -378,56 +507,33 @@ async function analyzeFile(fileName, fileType, fileContent, userMessage = '') {
         }
       };
 
-      let promptText = '';
-      if (qrResult.found) {
-        // Trường hợp B: Bổ trợ dữ liệu QR đã giải mã vào Prompt của AI
-        promptText = `[THÔNG TIN GIẢI MÃ TỪ CÔNG CỤ QUÉT QR NỘI BỘ]:
-Hệ thống đã nhận diện và bóc tách thành công mã QR xuất hiện trong hình ảnh này:
-- Chuỗi dữ liệu/Liên kết thực tế trong mã QR: "${qrResult.data}"
-- Đánh giá kỹ thuật sơ bộ: ${qrAnalysis ? qrAnalysis.summary : 'Chưa rõ'}
+      const qrContextBlock = qrResult.found
+        ? `[THÔNG TIN GIẢI MÃ TỪ CÔNG CỤ QUÉT QR NỘI BỘ]:
+- Chuỗi dữ liệu thực tế trong mã QR: "${qrResult.data}"
+- Đánh giá kỹ thuật sơ bộ: ${qrAnalysis ? qrAnalysis.summary : 'Chưa rõ'}\n\n`
+        : '';
+
+      const promptText = `${qrContextBlock}[PHÂN TÍCH HÌNH ẢNH AN TOÀN THÔNG TIN]:
+Người dùng gửi hình ảnh này để nhờ đánh giá rủi ro (có thể là tin nhắn lừa đảo, ảnh chụp chuyển tiền bình thường, trang web, hoặc ảnh bị cắt thiếu ngữ cảnh).
 ${userMessage ? `[Ghi chú / câu hỏi của người dùng]: "${userMessage}"` : ''}
 
-YÊU CẦU PHÂN TÍCH:
-1. Đọc và phân tích toàn bộ nội dung trong ảnh kết hợp với chuỗi liên kết/mã QR ở trên.
-2. Trả lời theo phong cách điềm tĩnh, ấm áp, thấu cảm và trực diện như một người bạn hiểu biết:
-   - Mở đầu bằng 1 câu khẳng định ngắn gọn bản chất sự việc (Ví dụ: "Đây là tin nhắn lừa đảo, bạn đừng chuyển tiền." hoặc "Mã QR này dẫn đến trang web an toàn, bạn có thể yên tâm.").
-   - Nêu ngắn gọn kịch bản lừa đảo (kẻ gian mạo danh ai, tạo tình huống gì để đánh vào tâm lý).
-   - "Những điểm đáng ngờ trong tin nhắn:" (nêu 2-3 điểm cụ thể: chi tiết vô lý, số điện thoại lạ, mâu thuẫn quy trình thực tế).
-   - "Bạn nên làm gì:" (các bước hành động bình tĩnh: không làm theo, gọi số chính thức từ trước để xác minh, chặn số, liên hệ ngân hàng nếu đã lỡ chuyển).
-3. Tuyệt đối KHÔNG lạm dụng emoji ở đầu mỗi câu (không dùng ❌, 🔍, 💡, 🚫, 🧘, 🏥, 🛑), KHÔNG viết hoa toàn bộ từ ngữ (ALL CAPS).`;
-      } else {
-        // Trường hợp C: Ảnh chụp màn hình thông thường (SMS, chat, app, hóa đơn)
-        promptText = `[PHÂN TÍCH HÌNH ẢNH AN NINH MẠNG]:
-Người dùng gửi hình ảnh này để nhờ kiểm tra xem có phải lừa đảo hay an toàn không.
-${userMessage ? `[Ghi chú / câu hỏi của người dùng]: "${userMessage}"` : ''}
+YÊU CẦU BẮT BUỘC:
+1. KHÔNG đưa ra kết luận khẳng định tuyệt đối 100%. Nếu ảnh bị cắt mất tên người gửi, SĐT, ngữ cảnh đầu đuôi, hoặc chứa link rút gọn không thấy đích, hãy chỉ rõ điểm thiếu đó.
+2. Nếu đây là ảnh chụp tin nhắn chuyển tiền/chia tiền bình thường giữa bạn bè, người thân (không có thúc ép khẩn cấp, không mạo danh, không đòi OTP/link lạ), đánh giá ở mức [RISK_LEVEL: info] hoặc [RISK_LEVEL: warning] nhẹ và khuyên gọi xác nhận trực tiếp, không vu oan là lừa đảo.
+3. Dòng đầu tiên luôn đặt đúng 1 thẻ: [RISK_LEVEL: danger] hoặc [RISK_LEVEL: warning] hoặc [RISK_LEVEL: safe] hoặc [RISK_LEVEL: info].
+4. Trình bày ngắn gọn theo đúng 4 phần sau (KHÔNG dùng emoji, KHÔNG viết hoa ALL CAPS):
 
-YÊU CẦU QUAN TRỌNG:
-Hãy trả lời CỰC KỲ NGẮN GỌN, đi thẳng vào bản chất, không lặp ý, không giải thích dông dài theo đúng cấu trúc mẫu chuẩn sau:
+[RISK_LEVEL: ...]
+Đoạn mở đầu (1-2 câu): Nhận định sơ bộ mức độ rủi ro hoặc tình trạng chưa đủ dữ liệu để kết luận chắc chắn.
 
-Đoạn 1:
-"Đây là tin nhắn lừa đảo, bạn đừng chuyển tiền." (hoặc "Đây là trang web/thông báo an toàn, bạn có thể yên tâm.")
+Tại sao hệ thống nhận xét như vậy:
+- Nêu 2-3 chi tiết cụ thể quan sát được trong ảnh${qrResult.found ? ' và mã QR' : ''}.
 
-Đoạn 2 (1-2 câu):
-Kẻ gian giả làm ai, bịa chuyện gì rồi giục chuyển tiền gấp để bạn hoảng mà không kịp kiểm tra. Có mấy điểm đáng ngờ:
+Giới hạn chưa xác minh được:
+- Nêu 1-2 điểm hệ thống không nhìn thấy hoặc không kiểm chứng được từ ảnh (vd: ảnh cắt mất thông tin người gửi, danh tính chủ tài khoản ngân hàng thực tế, nội dung sau đường link...).
 
-Mục "Có mấy điểm đáng ngờ:" (chỉ nêu 2-3 gạch đầu dòng ngắn, mỗi dòng 1 câu):
-- Tin nhắn từ số lạ, không phải số giáo viên bạn đã lưu.
-- Liên tục thúc giục, dùng từ "nguy kịch" để tạo áp lực.
-- Bệnh viện luôn cấp cứu trước, không bắt chuyển tiền cá nhân rồi mới mổ.
-
-Mục "Bạn nên làm ngay:" (chỉ nêu 2-3 gạch đầu dòng hành động ngắn, không lặp lại ý bên trên):
-- Không chuyển tiền, không trả lời số này.
-- Gọi giáo viên chủ nhiệm hoặc nhà trường bằng số đã lưu để hỏi về con.
-- Chặn số và báo nhà mạng hoặc công an.
-
-Đoạn kết (1 câu):
-"Nếu lỡ chuyển tiền, gọi ngay ngân hàng để xin khóa giao dịch và trình báo công an."
-
-TUYỆT ĐỐI BẮT BUỘC:
-- KHÔNG dùng bất kỳ emoji nào (không ❌, 🔍, 💡, 🚫, 🧘, 🏥, 🛑).
-- KHÔNG viết hoa nguyên câu (ALL CAPS).
-- Mỗi gạch đầu dòng chỉ từ 1 câu ngắn, không giải thích dông dài.`;
-      }
+Khuyến nghị xác minh thêm:
+- Nêu 2-3 bước hành động cụ thể, điềm tĩnh để người dùng tự kiểm chứng.`;
 
       let result = null;
       let lastVisionErr = null;
@@ -437,9 +543,9 @@ TUYỆT ĐỐI BẮT BUỘC:
             model: vModel,
             systemInstruction: SYSTEM_PROMPT
           });
-          result = await callWithTimeout(model.generateContent([promptText, imagePart]), 8000, vModel);
+          result = await callWithTimeout(model.generateContent([promptText, imagePart]), 9000, vModel);
           if (result) {
-            console.log(`[Gemini Vision] ✅ Phân tích thành công từ model ${vModel}`);
+            console.log(`[Gemini Vision] Phân tích thành công từ model ${vModel}`);
             break;
           }
         } catch (vErr) {
@@ -449,53 +555,23 @@ TUYỆT ĐỐI BẮT BUỘC:
       }
 
       if (!result) throw lastVisionErr;
-      let responseText = result.response.text().trim();
+      const parsed = extractStatusAndCleanText(result.response.text());
+      let responseText = parsed.text;
 
-      // Dọn dẹp markdown code block
-      responseText = responseText.replace(/^```(?:json|markdown)?\s*/i, '').replace(/\s*```\s*$/i, '').trim();
-
-      // Xác định status từ câu trả lời một cách tự nhiên
-      const lower = responseText.toLowerCase();
-      let status = 'info';
-      if (
-        lower.includes('lừa đảo') ||
-        lower.includes('nguy hiểm') ||
-        lower.includes('giả mạo') ||
-        lower.includes('đừng chuyển tiền') ||
-        lower.includes('không chuyển tiền') ||
-        lower.includes('mã độc')
-      ) {
-        status = 'danger';
-      } else if (
-        lower.includes('cảnh báo') ||
-        lower.includes('đáng ngờ') ||
-        lower.includes('cảnh giác') ||
-        lower.includes('thận trọng')
-      ) {
-        status = 'warning';
-      } else if (
-        lower.includes('an toàn') ||
-        lower.includes('chính thức') ||
-        lower.includes('hợp lệ')
-      ) {
-        status = 'safe';
-      }
-
-      // Nếu có mã QR, thêm thông tin bóc tách ngắn gọn lên đầu
       if (qrResult.found) {
         responseText = `Mã QR trong ảnh dẫn tới: \`${qrResult.data}\`\n\n` + responseText;
       }
 
       return {
         text: responseText,
-        status,
-        recommendations: [] // Để rỗng vì các hành động cụ thể đã được AI trình bày rõ ràng trong "Bạn nên làm gì:"
+        status: parsed.status,
+        recommendations: []
       };
     } catch (aiErr) {
       console.error('Lỗi khi gọi Gemini Vision:', aiErr.message);
       if (qrResult.found) {
         return {
-          text: `🔍 **Phát hiện mã QR trong ảnh:** \`${qrResult.data}\`\n\n⚠️ ${qrAnalysis.summary}\n\n*Hệ thống tạm thời không thể kết nối tới mô hình AI để phân tích ngữ cảnh ảnh.*`,
+          text: `Phát hiện mã QR trong ảnh: \`${qrResult.data}\`\n\n${qrAnalysis.summary}\n\nHệ thống tạm thời chưa kết nối được tới mô hình AI để phân tích ngữ cảnh ảnh xung quanh mã QR.`,
           status: qrAnalysis.status,
           recommendations: qrAnalysis.recommendations || []
         };
@@ -503,12 +579,22 @@ TUYỆT ĐỐI BẮT BUỘC:
     }
   }
 
-  // Fallback an toàn khi không thể gọi AI
+  // Fallback trung thực khi không thể gọi AI (không gắn nhãn safe bừa bãi)
   return {
-    text: `🖼️ **Phân tích hình ảnh: ${fileName}**\n\n✅ **KẾT QUẢ: ĐÃ KIỂM TRA**\n\n• Không phát hiện mã QR nguy hiểm\n• Định dạng hình ảnh hợp lệ.\n• Khuyên người dùng thận trọng nếu đây là tin nhắn yêu cầu tiền bạc.`,
-    status: 'safe',
-    recommendations: ['Luôn cẩn trọng với các tin nhắn yêu cầu mã OTP hoặc chuyển khoản']
+    text: `Phân tích hình ảnh: ${fileName}\n\n[CHƯA ĐỦ DỮ LIỆU XÁC ĐỊNH] Hệ thống hiện chưa kết nối được mô hình AI thị giác để đọc nội dung chữ bên trong hình ảnh này.\n\nTại sao hệ thống nhận xét như vậy:\n• Tệp hình ảnh hợp lệ và bộ quét cục bộ không phát hiện mã QR chứa đường link độc hại.\n\nGiới hạn chưa xác minh được:\n• Chưa đọc được nội dung hội thoại, số tài khoản hay tên người gửi hiển thị trong ảnh.\n\nKhuyến nghị xác minh thêm:\n• Bạn có thể chép phần văn bản/đường link trong ảnh gửi trực tiếp vào khung chat hoặc thử gửi lại sau ít phút.`,
+    status: 'info',
+    recommendations: [
+      'Cẩn trọng nếu ảnh là tin nhắn yêu cầu chuyển khoản, cung cấp OTP hoặc bấm link lạ',
+      'Thử sao chép đoạn chữ trong ảnh gửi vào Chatbox để kiểm tra'
+    ]
   };
 }
 
-module.exports = { sendToGemini, analyzeFile, analyzeWithHeuristic, getMockResponse };
+module.exports = {
+  sendToGemini,
+  analyzeFile,
+  analyzeWithHeuristic,
+  getMockResponse,
+  extractStatusAndCleanText,
+  toSearchableLower
+};

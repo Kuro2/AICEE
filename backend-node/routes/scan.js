@@ -1,13 +1,43 @@
 const express = require('express');
 const router = express.Router();
-const { analyzeUrl, analyzeEmail, analyzePhone, formatScanResponse } = require('../services/scanService');
+const {
+  scanUrlWithDB,
+  scanEmailWithDB,
+  scanPhoneWithDB,
+  getAvailableDataStats,
+  formatScanResponse
+} = require('../services/scanService');
 const { sendToGemini } = require('../services/aiService');
 const { optionalAuth } = require('../middleware/auth');
 const { checkScanLimit } = require('../middleware/subscription');
 
 /**
+ * @route   GET /api/scan/stats
+ * @desc    Trình bày phạm vi dữ liệu có sẵn đang dùng để đối chiếu
+ * @access  Public
+ */
+router.get('/stats', async (req, res) => {
+  try {
+    const stats = await getAvailableDataStats();
+    res.json({
+      success: true,
+      data: {
+        ...stats,
+        limitations: [
+          'Chỉ đọc cấu trúc tên miền/chuỗi URL, chưa truy cập nội dung HTML trang web đích.',
+          'Chưa kiểm tra trực tiếp tuổi đời tên miền (WHOIS) hoặc chứng chỉ SSL theo thời gian thực.',
+          'Kết quả dựa trên kho dữ liệu nội bộ AICEE và mang tính hỗ trợ xác minh.'
+        ]
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Không thể tải thông tin kho dữ liệu' });
+  }
+});
+
+/**
  * @route   POST /api/scan/url
- * @desc    Kiểm tra độ an toàn của URL
+ * @desc    Kiểm tra tên miền/URL (đối chiếu Resource DB + quy tắc kỹ thuật)
  * @access  Public
  */
 router.post('/url', optionalAuth, checkScanLimit, async (req, res) => {
@@ -21,19 +51,19 @@ router.post('/url', optionalAuth, checkScanLimit, async (req, res) => {
       });
     }
 
-    // Phân tích heuristic
-    const scanResult = analyzeUrl(url);
+    // Phân tích heuristic + đối chiếu Resource MongoDB
+    const scanResult = await scanUrlWithDB(url);
     const formatted = formatScanResponse('url', scanResult);
 
     // Tạo text phản hồi chi tiết
-    let responseText = `🔍 **Kiểm tra URL: ${url}**\n\n`;
+    let responseText = `**Kiểm tra URL: ${url}**\n\n`;
     responseText += `${formatted.text}`;
 
     if (scanResult.details.hostname) {
-      responseText += `\n📊 **Thông tin kỹ thuật:**\n`;
-      responseText += `• Domain: ${scanResult.details.hostname}\n`;
-      responseText += `• Giao thức: ${scanResult.details.isHttps ? '🔒 HTTPS (An toàn)' : '⚠️ HTTP (Không mã hóa)'}\n`;
-      responseText += `• Điểm an toàn: ${scanResult.score}/100\n`;
+      responseText += `\n\n**Thông tin kỹ thuật đọc được từ chuỗi URL:**\n`;
+      responseText += `• Tên miền: ${scanResult.details.hostname}\n`;
+      responseText += `• Giao thức: ${scanResult.details.isHttps ? 'HTTPS (Có mã hóa truyền tải)' : 'HTTP (Không mã hóa)'}\n`;
+      responseText += `• Điểm tham khảo: ${scanResult.score}/100`;
     }
 
     res.json({
@@ -74,10 +104,10 @@ router.post('/email', optionalAuth, checkScanLimit, async (req, res) => {
       });
     }
 
-    const scanResult = analyzeEmail(email, subject || '', body || '');
+    const scanResult = await scanEmailWithDB(email, subject || '', body || '');
     const formatted = formatScanResponse('email', scanResult);
 
-    let responseText = `📧 **Phân tích Email: ${email}**\n\n`;
+    let responseText = `**Phân tích Email: ${email}**\n\n`;
     responseText += formatted.text;
 
     res.json({
@@ -118,10 +148,10 @@ router.post('/phone', optionalAuth, checkScanLimit, async (req, res) => {
       });
     }
 
-    const scanResult = analyzePhone(phone);
+    const scanResult = await scanPhoneWithDB(phone);
     const formatted = formatScanResponse('phone', scanResult);
 
-    let responseText = `📱 **Xác minh Số Điện Thoại: ${phone}**\n\n`;
+    let responseText = `**Xác minh Số Điện Thoại: ${phone}**\n\n`;
     responseText += formatted.text;
 
     res.json({
@@ -173,13 +203,13 @@ router.post('/quick', optionalAuth, checkScanLimit, async (req, res) => {
 
     if (urlRegex.test(trimmed)) {
       type = 'url';
-      scanResult = analyzeUrl(trimmed);
+      scanResult = await scanUrlWithDB(trimmed);
     } else if (emailRegex.test(trimmed)) {
       type = 'email';
-      scanResult = analyzeEmail(trimmed);
+      scanResult = await scanEmailWithDB(trimmed);
     } else if (phoneRegex.test(trimmed.replace(/[\s\-]/g, ''))) {
       type = 'phone';
-      scanResult = analyzePhone(trimmed);
+      scanResult = await scanPhoneWithDB(trimmed);
     } else {
       // Dùng AI để phân tích text chung
       const aiResponse = await sendToGemini(trimmed);

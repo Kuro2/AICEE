@@ -1,38 +1,49 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
-import { ArrowLeft, Settings, Cpu, ShieldCheck, Zap, Database, Search, Sparkles, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Settings, Cpu, ShieldCheck, Database, Search, AlertTriangle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { scanAPI } from '@/services/api';
 
 const HowItWorks = () => {
+  const [dataStats, setDataStats] = useState(null);
+
+  useEffect(() => {
+    scanAPI.getStats()
+      .then((res) => {
+        if (res?.success) setDataStats(res.data);
+      })
+      .catch(() => {});
+  }, []);
+
   const steps = [
     {
       num: '01',
-      title: 'Thu thập & Đa kênh Tiếp nhận (Data Ingestion)',
-      desc: 'Hệ thống tiếp nhận dữ liệu đầu vào qua nhiều phương thức: Tên miền, URL đầy đủ, nội dung SMS, file ảnh chụp màn hình hoặc địa chỉ email nghi vấn. Dữ liệu được chuẩn hóa và loại bỏ các ký tự gây nhiễu.',
+      title: 'Thu thập & Chuẩn hóa Dữ liệu Đầu vào (Input Parsing)',
+      desc: 'Hệ thống tiếp nhận chuỗi tên miền/URL, email, số điện thoại, nội dung tin nhắn hoặc hình ảnh chụp màn hình. Với ảnh chứa mã QR, bộ giải mã cục bộ sẽ trích xuất chuỗi payload trước khi phân tích.',
       icon: <Database className="w-6 h-6 text-cyan-400" />,
-      badges: ['Multi-modal Input', 'URL Normalization', 'Anti-obfuscation'],
+      badges: ['Multi-modal Input', 'URL & Phone Parsing', 'Local QR Decoding'],
     },
     {
       num: '02',
-      title: 'Đối chiếu Cơ sở Dữ liệu Mối đe dọa (Threat Intelligence)',
-      desc: 'Hệ thống tự động tra cứu tức thì trên kho cơ sở dữ liệu Blacklist quốc tế và Blacklist độc quyền của AICEE (đặc thù lừa đảo tại Việt Nam: giả mạo VNeID, giả mạo biên lai ngân hàng, cổng tuyển dụng fake).',
+      title: 'Đối chiếu Kho Dữ liệu & Quy tắc Nội bộ AICEE',
+      desc: 'Hệ thống đối chiếu chuỗi nhập với danh sách tổ chức chính thống (Whitelist) và các địa chỉ cảnh báo (Blacklist) trong cơ sở dữ liệu AICEE, kết hợp bộ quy tắc phát hiện dấu hiệu lừa đảo đặc thù tại Việt Nam.',
       icon: <Search className="w-6 h-6 text-blue-400" />,
-      badges: ['Local VN Context', 'Global Threat Feeds', '0.05s Query Time'],
+      badges: ['Whitelist / Blacklist DB', 'VN Scam Heuristics', 'Brand Impersonation Check'],
     },
     {
       num: '03',
-      title: 'Suy luận bằng AI Đa phương thức (Google Gemini Engine)',
-      desc: 'Mô hình AI đọc hiểu ngữ nghĩa của văn bản và hình ảnh, tìm kiếm các mẫu hành vi thao túng tâm lý (FOMO, đe dọa tố tụng, quà tặng ảo), đồng thời kiểm tra tuổi thọ tên miền (WHOIS) và chứng chỉ bảo mật.',
+      title: 'Phân tích Ngữ cảnh bằng AI Đa phương thức (Gemini)',
+      desc: 'Mô hình AI đọc hiểu ngữ nghĩa văn bản và ảnh chụp màn hình (OCR/Vision), phát hiện mẫu thao túng tâm lý (FOMO, đe dọa, giả mạo cấp cứu/công an) đồng thời phân biệt với giao tiếp đời thường như tin nhắn chuyển tiền giữa người quen.',
       icon: <Cpu className="w-6 h-6 text-purple-400" />,
-      badges: ['Gemini 1.5 Pro', 'Behavioral NLP', 'OCR Image Scanning'],
+      badges: ['Gemini Flash-Lite', 'Context NLP', 'Image OCR & Vision'],
     },
     {
       num: '04',
-      title: 'Chấm điểm Rủi ro & Hướng dẫn Tức thì (Scoring & Action)',
-      desc: 'Kết quả được tổng hợp thành thang điểm an toàn minh bạch (An toàn, Cảnh báo, Nguy hiểm) kèm theo giải thích chi tiết lý do AI đánh giá và các bước hành động cụ thể để người dùng không mắc bẫy.',
+      title: 'Đánh giá Rủi ro Kèm Giải thích & Khuyến nghị Xác minh',
+      desc: 'Thay vì khẳng định tuyệt đối 100%, AICEE trả về mức độ tham khảo (Ít rủi ro, Chưa đủ dữ liệu, Cảnh giác, Rủi ro cao), giải thích rõ vì sao đưa ra nhận xét đó, chỉ ra giới hạn chưa kiểm chứng được và gợi ý bước tự xác minh.',
       icon: <ShieldCheck className="w-6 h-6 text-emerald-400" />,
-      badges: ['Explainable AI', 'Instant Action Plan', 'Confidence Score'],
+      badges: ['Explainable Output', 'No Absolute Claims', 'Verification Steps'],
     },
   ];
 
@@ -66,17 +77,17 @@ const HowItWorks = () => {
                   Kiến Trúc Công Nghệ
                 </span>
                 <h1 className="text-3xl sm:text-4xl font-extrabold text-white mt-2">
-                  Cơ Chế Hoạt Động Của AICEE
+                  Cơ Chế Hoạt Động & Giới Hạn Của AICEE
                 </h1>
               </div>
             </div>
             <p className="text-gray-300 text-base leading-relaxed max-w-3xl mt-4">
-              Khám phá đường ống xử lý dữ liệu thông minh kết hợp giữa cơ sở dữ liệu an ninh mạng theo thời gian thực và mô hình Trí tuệ Nhân tạo thế hệ mới của Google.
+              Tìm hiểu cách AICEE kết hợp bộ quy tắc kỹ thuật, dữ liệu nội bộ sẵn có và mô hình AI để đưa ra đánh giá tham khảo minh bạch thay vì khẳng định tuyệt đối.
             </p>
           </div>
 
           {/* Timeline Process */}
-          <div className="space-y-6 relative mb-16">
+          <div className="space-y-6 relative mb-12">
             {steps.map((step, idx) => (
               <div
                 key={idx}
@@ -117,30 +128,63 @@ const HowItWorks = () => {
             ))}
           </div>
 
+          {/* Phạm vi Dữ liệu sẵn có & Hạn chế thực tế */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+            <div className="p-7 rounded-3xl bg-amber-950/20 border border-amber-500/30 space-y-3">
+              <div className="flex items-center gap-2.5 text-amber-400 font-bold text-base">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <h3>Giới hạn kỹ thuật hiện tại (Cần lưu ý)</h3>
+              </div>
+              <ul className="space-y-2 text-xs sm:text-sm text-gray-300 leading-relaxed list-disc pl-5">
+                <li><strong>Chỉ đọc được tên miền/chuỗi URL:</strong> Hệ thống chưa truy cập thu thập nội dung HTML trang web đích, chưa kiểm tra WHOIS tuổi đời tên miền hay chứng chỉ SSL theo thời gian thực.</li>
+                <li><strong>Link rút gọn &amp; ảnh thiếu ngữ cảnh:</strong> Chưa tự động bung đích cuối của link rút gọn (như bit.ly) và không thể xác minh thông tin bị cắt khỏi ảnh chụp màn hình.</li>
+                <li><strong>Định danh ngoài đời &amp; cuộc gọi:</strong> Chưa kiểm chứng được chủ sở hữu thật của SĐT, số tài khoản ngân hàng hoặc phân tích âm thanh cuộc gọi giả giọng (Deepfake).</li>
+                <li><strong>Tài liệu đính kèm (.pdf/.docx):</strong> Hiện chỉ kiểm tra phần mở rộng tệp, chưa phân tích nội dung chữ hoặc macro ẩn bên trong tài liệu.</li>
+              </ul>
+            </div>
+
+            <div className="p-7 rounded-3xl bg-cyan-950/20 border border-cyan-500/30 space-y-3">
+              <div className="flex items-center gap-2.5 text-cyan-400 font-bold text-base">
+                <Database className="w-5 h-5 shrink-0" />
+                <h3>Dữ liệu sẵn có đang sử dụng</h3>
+              </div>
+              <ul className="space-y-2 text-xs sm:text-sm text-gray-300 leading-relaxed list-disc pl-5">
+                <li>
+                  <strong>Kho Resource Whitelist/Blacklist nội bộ:</strong>{' '}
+                  {dataStats
+                    ? `${dataStats.safeCount} địa chỉ an toàn & ${dataStats.unsafeCount} địa chỉ cảnh báo trong MongoDB (kèm ${dataStats.baselineWhitelistCount} tên miền tham chiếu chuẩn VN).`
+                    : 'Gồm danh sách tổ chức chính thống (.gov.vn, .edu.vn, ngân hàng VN) và các địa chỉ lừa đảo do Admin/cộng đồng báo cáo duyệt.'}
+                </li>
+                <li><strong>Bộ quy tắc Heuristic VN:</strong> Phát hiện từ khóa mạo danh thương hiệu, TLD giá rẻ, địa chỉ IP trực tiếp, đầu số 1900/1800 và kịch bản lừa đảo phổ biến tại Việt Nam.</li>
+                <li><strong>Bộ giải mã VietQR &amp; URL cục bộ:</strong> Nhận diện chuẩn EMVCo (000201) và tách URL bên trong ảnh QR trước khi gửi ngữ cảnh cho AI.</li>
+              </ul>
+            </div>
+          </div>
+
           {/* Core Highlights */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
             <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 text-center">
               <div className="text-3xl font-extrabold text-cyan-400 mb-2">&lt; 3 Giây</div>
               <h4 className="font-semibold text-white mb-1">Tốc độ Phân tích</h4>
-              <p className="text-xs text-gray-400">Trả lời tức thời ngay cả với dữ liệu ảnh phức tạp</p>
+              <p className="text-xs text-gray-400">Phản hồi nhanh qua tầng Heuristic và Gemini Flash-Lite</p>
             </div>
             <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 text-center">
-              <div className="text-3xl font-extrabold text-purple-400 mb-2">99.8%</div>
-              <h4 className="font-semibold text-white mb-1">Độ chính xác AI</h4>
-              <p className="text-xs text-gray-400">Nhận diện chính xác các biến thể lừa đảo mới</p>
+              <div className="text-3xl font-extrabold text-purple-400 mb-2">Minh Bạch</div>
+              <h4 className="font-semibold text-white mb-1">Không Khẳng Định Tuyệt Đối</h4>
+              <p className="text-xs text-gray-400">Luôn giải thích lý do, nêu giới hạn và khuyến nghị tự xác minh</p>
             </div>
             <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 text-center">
-              <div className="text-3xl font-extrabold text-emerald-400 mb-2">24/7/365</div>
-              <h4 className="font-semibold text-white mb-1">Bảo vệ Chủ động</h4>
-              <p className="text-xs text-gray-400">Liên tục cập nhật dữ liệu từ nguồn tin tình báo</p>
+              <div className="text-3xl font-extrabold text-emerald-400 mb-2">4 Mức Độ</div>
+              <h4 className="font-semibold text-white mb-1">Phân Loại Thực Tế</h4>
+              <p className="text-xs text-gray-400">Ít rủi ro, Chưa đủ dữ liệu, Cảnh giác, và Rủi ro cao</p>
             </div>
           </div>
 
           {/* CTA Box */}
           <div className="p-8 rounded-3xl bg-gradient-to-r from-purple-950/60 to-cyan-950/60 border border-purple-500/30 backdrop-blur-xl flex flex-col sm:flex-row items-center justify-between gap-6">
             <div>
-              <h3 className="text-xl font-bold text-white mb-1">Trải nghiệm ngay khả năng phân tích của AI</h3>
-              <p className="text-gray-300 text-sm">Gửi thử một đường link hoặc ảnh chụp màn hình để xem AI phân tích.</p>
+              <h3 className="text-xl font-bold text-white mb-1">Trải nghiệm kiểm tra thử với AI</h3>
+              <p className="text-gray-300 text-sm">Gửi thử một đường link, tin nhắn chuyển tiền hoặc ảnh chụp màn hình để xem cách AICEE giải thích.</p>
             </div>
             <Link
               to="/chatbox"

@@ -337,8 +337,13 @@ const ChatboxAI = () => {
   };
 
   const getStatusLabel = (status) => {
-    const labels = { safe: 'An toàn', warning: 'Cảnh báo', danger: 'Nguy hiểm', info: 'Thông tin' };
-    return labels[status] || 'Thông tin';
+    const labels = {
+      safe: 'Ít dấu hiệu rủi ro (Tham khảo)',
+      warning: 'Cảnh giác — Cần xác minh thêm',
+      danger: 'Rủi ro cao — Nghi lừa đảo',
+      info: 'Thông tin / Chưa đủ dữ liệu'
+    };
+    return labels[status] || 'Thông tin / Chưa đủ dữ liệu';
   };
 
     // Helper render inline code and bold text
@@ -372,7 +377,7 @@ const ChatboxAI = () => {
         const headingText = line.replace(/^(###|##)\s*/, '');
         const headingLower = headingText.toLowerCase();
 
-        if (headingLower.includes('cách thức') || headingLower.includes('cơ sở') || headingLower.startsWith('1.')) {
+        if (headingLower.includes('cách thức') || headingLower.includes('cơ sở') || headingLower.includes('tại sao') || headingLower.startsWith('1.')) {
           return (
             <div key={i} className="flex items-center gap-2 mt-3.5 mb-2 pb-1.5 border-b border-cyan-500/30 text-cyan-300 font-bold text-sm tracking-wide">
               <span className="flex-shrink-0 w-6 h-6 rounded-md bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-xs">⚙️</span>
@@ -381,7 +386,7 @@ const ChatboxAI = () => {
           );
         }
 
-        if (headingLower.includes('dấu hiệu') || headingLower.includes('đáng ngờ') || headingLower.startsWith('2.')) {
+        if (headingLower.includes('dấu hiệu') || headingLower.includes('đáng ngờ') || headingLower.includes('giới hạn') || headingLower.includes('hạn chế') || headingLower.startsWith('2.') || headingLower.startsWith('3.')) {
           return (
             <div key={i} className="flex items-center gap-2 mt-3.5 mb-2 pb-1.5 border-b border-amber-500/30 text-amber-300 font-bold text-sm tracking-wide">
               <span className="flex-shrink-0 w-6 h-6 rounded-md bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-xs">🔍</span>
@@ -390,7 +395,7 @@ const ChatboxAI = () => {
           );
         }
 
-        if (headingLower.includes('biện pháp') || headingLower.includes('phòng tránh') || headingLower.includes('nên làm') || headingLower.startsWith('3.')) {
+        if (headingLower.includes('biện pháp') || headingLower.includes('phòng tránh') || headingLower.includes('nên làm') || headingLower.includes('khuyến nghị') || headingLower.startsWith('4.')) {
           return (
             <div key={i} className="flex items-center gap-2 mt-3.5 mb-2 pb-1.5 border-b border-emerald-500/30 text-emerald-300 font-bold text-sm tracking-wide">
               <span className="flex-shrink-0 w-6 h-6 rounded-md bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-xs">🛡️</span>
@@ -457,7 +462,7 @@ const ChatboxAI = () => {
                   <h1 className="text-sm sm:text-base font-bold text-white flex items-center gap-1.5">
                     AICEE AI Assistant
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
-                      Gemini 1.5
+                      Gemini AI
                     </span>
                   </h1>
                   <div className="flex items-center space-x-1.5">
@@ -578,8 +583,8 @@ const ChatboxAI = () => {
                         : `border ${getStatusColor(message.status)} text-gray-200`
                     }`}
                   >
-                    {/* Status badge — chỉ cho AI message có status */}
-                    {message.type === 'ai' && message.status && message.status !== 'info' && (
+                    {/* Status badge — hiển thị trên các phản hồi phân tích */}
+                    {message.type === 'ai' && message.status && message.id !== 'welcome' && message.id !== 'welcome-reset' && (
                       <div className="flex items-center space-x-2 mb-2 pb-2 border-b border-white/10/50">
                         {getStatusIcon(message.status)}
                         <span className="text-xs font-bold uppercase tracking-wider">
@@ -768,8 +773,8 @@ const ChatboxAI = () => {
                 </button>
               </div>
 
-              <p className="text-xs text-gray-600 mt-2 text-center">
-                Enter để gửi · Shift+Enter xuống dòng · Hỗ trợ: Ảnh, PDF, DOC, TXT (tối đa 10MB)
+              <p className="text-xs text-gray-500 mt-2 text-center">
+                Enter để gửi · Shift+Enter xuống dòng · Kết quả chỉ mang tính tham khảo dựa trên dữ liệu bạn cung cấp, hãy xác minh thêm trước khi chuyển tiền
               </p>
             </div>
           </div>

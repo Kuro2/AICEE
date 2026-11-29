@@ -92,7 +92,7 @@ async function decodeQRFromImage(input) {
  * Phân tích sơ bộ nội dung giải mã từ mã QR
  * @param {string} payload Chuỗi trích xuất được từ QR
  */
-function analyzeQRPayload(payload) {
+function analyzeQRPayload(payload, options = {}) {
   if (!payload) {
     return { type: 'unknown', status: 'warning', summary: 'Không có dữ liệu', details: [] };
   }
@@ -104,7 +104,7 @@ function analyzeQRPayload(payload) {
   const isUrl = /^https?:\/\//i.test(trimmed) || /^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(trimmed);
   if (isUrl) {
     const fullUrl = trimmed.startsWith('http') ? trimmed : `https://${trimmed}`;
-    const urlAnalysis = analyzeUrl(fullUrl);
+    const urlAnalysis = analyzeUrl(fullUrl, options);
     
     return {
       type: 'url',
@@ -112,15 +112,17 @@ function analyzeQRPayload(payload) {
       status: urlAnalysis.status,
       score: urlAnalysis.score,
       summary: urlAnalysis.status === 'danger'
-        ? `Phát hiện URL nguy hiểm có dấu hiệu lừa đảo: ${fullUrl}`
+        ? `Phát hiện URL có dấu hiệu rủi ro cao: ${fullUrl}`
         : urlAnalysis.status === 'warning'
-        ? `URL cần cảnh giác: ${fullUrl}`
-        : `URL có vẻ hợp lệ: ${fullUrl}`,
+        ? `URL cần cảnh giác, xác minh thêm: ${fullUrl}`
+        : urlAnalysis.status === 'safe'
+        ? `URL khớp Whitelist tham khảo (ít dấu hiệu rủi ro): ${fullUrl}`
+        : `URL chưa có trong kho dữ liệu xác thực, cần tự kiểm tra: ${fullUrl}`,
       issues: urlAnalysis.issues,
       recommendations: [
-        'Không nhập mật khẩu ngân hàng, mã OTP trên các trang web lạ',
-        'Kiểm tra kỹ tên miền chính xác trước khi đăng nhập',
-        urlAnalysis.status === 'danger' ? 'Tuyệt đối KHÔNG truy cập vào liên kết này' : null
+        'Không nhập mật khẩu ngân hàng, mã OTP trên các trang web chưa xác minh',
+        'Kiểm tra kỹ tên miền chính xác trước khi đăng nhập (hệ thống chỉ đọc chuỗi URL, chưa đọc nội dung web)',
+        urlAnalysis.status === 'danger' ? 'Không nên truy cập vào liên kết này' : null
       ].filter(Boolean)
     };
   }
@@ -130,10 +132,13 @@ function analyzeQRPayload(payload) {
     return {
       type: 'vietqr',
       status: 'warning',
-      summary: 'Phát hiện mã thanh toán / chuyển tiền VietQR ngân hàng',
-      issues: ['Mã thanh toán ngân hàng tự động điền số tiền và tài khoản nhận'],
+      summary: 'Phát hiện mã chuyển tiền VietQR — cần cảnh giác xác minh người nhận',
+      issues: [
+        'Mã thanh toán ngân hàng tự động điền thông tin tài khoản nhận và/hoặc số tiền',
+        'Giới hạn: hệ thống chỉ đọc được chuỗi chuẩn EMVCo, chưa tự kiểm chứng danh tính chủ tài khoản nhận'
+      ],
       recommendations: [
-        'Xác minh chính xác người nhận trước khi bấm chuyển khoản trên ứng dụng ngân hàng',
+        'Đối chiếu đúng tên chủ tài khoản nhận hiển thị trên app ngân hàng trước khi bấm chuyển',
         'Không quét mã chuyển tiền để nhận thưởng, quà tặng hay đặt cọc việc làm'
       ]
     };
@@ -144,7 +149,7 @@ function analyzeQRPayload(payload) {
     return {
       type: 'wifi',
       status: 'safe',
-      summary: 'Mã QR cấu hình kết nối mạng WiFi',
+      summary: 'Mã QR cấu hình kết nối mạng WiFi (ít dấu hiệu rủi ro)',
       issues: [],
       recommendations: ['Chỉ kết nối với các mạng WiFi từ người quen hoặc cơ quan tin cậy']
     };
@@ -154,9 +159,9 @@ function analyzeQRPayload(payload) {
     return {
       type: 'phone',
       status: 'warning',
-      summary: `Mã QR chứa số điện thoại: ${trimmed}`,
-      issues: ['Số điện thoại cần được xác minh'],
-      recommendations: ['Không gọi lại nếu có yêu cầu chuyển tiền hoặc đe dọa']
+      summary: `Mã QR chứa số điện thoại (${trimmed}) — cần xác minh thêm`,
+      issues: ['Chưa thể xác định danh tính chủ thuê bao chỉ từ mã QR'],
+      recommendations: ['Không gọi lại hoặc làm theo hướng dẫn nếu có yêu cầu chuyển tiền, đe dọa']
     };
   }
 

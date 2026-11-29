@@ -24,32 +24,32 @@ const Home = () => {
   };
 
   const stats = [
-    { value: '1,250,000+', label: 'Liên kết & Tệp đã quét' },
-    { value: '99.8%', label: 'Độ chính xác AI' },
-    { value: '< 2 Giây', label: 'Tốc độ phản hồi' },
-    { value: '24/7/365', label: 'Bảo vệ thời gian thực' },
+    { value: 'Đa tầng', label: 'Heuristic + AI Ngữ cảnh' },
+    { value: 'Giải thích', label: 'Nêu rõ lý do & giới hạn' },
+    { value: '< 3 Giây', label: 'Tốc độ phản hồi văn bản' },
+    { value: '24/7', label: 'Hỗ trợ kiểm tra trực tuyến' },
   ];
 
   const features = [
     {
-      title: 'Phát hiện Phishing & Lừa đảo Tức thì',
-      description: 'Nhận diện ngay lập tức các website giả mạo ngân hàng, cổng thanh toán fake, tin nhắn lừa đảo trúng thưởng hay mạo danh cơ quan nhà nước.',
+      title: 'Nhận diện Dấu hiệu Phishing & Lừa đảo',
+      description: 'Hỗ trợ phát hiện các mẫu website giả mạo ngân hàng, cổng thanh toán đáng ngờ, tin nhắn lừa đảo trúng thưởng hay mạo danh cơ quan nhà nước.',
       icon: Shield,
       badge: 'Công nghệ lõi',
       gradient: 'from-cyan-500/10 to-blue-500/5',
       border: 'border-cyan-500/30 hover:border-cyan-500/60',
     },
     {
-      title: 'Trí tuệ Nhân tạo',
-      description: 'Phân tích đa phương thức văn bản, mã nguồn HTML và ảnh chụp màn hình để tìm ra những bẫy thao túng tâm lý tinh vi nhất.',
+      title: 'Trí tuệ Nhân tạo Ngữ cảnh',
+      description: 'Phân tích đa phương thức văn bản, chuỗi tên miền và ảnh chụp màn hình để nhận diện các dấu hiệu thao túng tâm lý phổ biến.',
       icon: Sparkles,
       badge: 'Multimodal AI',
       gradient: 'from-purple-500/10 to-pink-500/5',
       border: 'border-purple-500/30 hover:border-purple-500/60',
     },
     {
-      title: 'Cơ sở Dữ liệu Mối đe dọa Việt Nam',
-      description: 'Kho dữ liệu Blacklist và Whitelist cập nhật liên tục các hình thức lừa đảo đặc thù tại Việt Nam (VNeID giả, hóa đơn điện tử fake, việc nhẹ lương cao).',
+      title: 'Kho Dữ liệu & Quy tắc Việt Nam',
+      description: 'Kho dữ liệu Blacklist/Whitelist mẫu và quy tắc nhận diện các thủ đoạn lừa đảo phổ biến tại Việt Nam (VNeID giả, hóa đơn, việc nhẹ lương cao).',
       icon: Database,
       badge: 'Bản địa hóa VN',
       gradient: 'from-emerald-500/10 to-teal-500/5',
@@ -59,40 +59,40 @@ const Home = () => {
 
   const protectionLevels = [
     {
-      level: 'An Toàn (Safe)',
+      level: 'Ít Dấu Hiệu Rủi Ro (Tham Khảo)',
       color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
       icon: CheckCircle,
-      description: 'Tổ chức chính thống đã xác minh danh tính, tên miền hợp pháp, có chứng chỉ bảo mật đầy đủ.',
-      example: 'cổng gov.vn, ngân hàng chính thức',
+      description: 'Tên miền khớp Whitelist đã thẩm định hoặc nội dung không thấy tín hiệu bất thường; vẫn khuyến nghị kiểm tra lại đúng chính tả tên miền.',
+      example: 'cổng .gov.vn, tên miền ngân hàng chính thức',
     },
     {
-      level: 'Cảnh Báo (Suspicious)',
+      level: 'Cảnh Giác / Chưa Đủ Dữ Liệu',
       color: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
       icon: AlertTriangle,
-      description: 'Website mới đăng ký, thiếu thông tin doanh nghiệp, có chứa từ khóa nhạy cảm hoặc link rút gọn lạ.',
-      example: 'tên miền đuôi .xyz, .top, link bit.ly',
+      description: 'Tên miền mới lạ, link rút gọn chưa thấy đích, đầu số tính phí hoặc thông tin thiếu ngữ cảnh — cần tự xác minh thêm trước khi thao tác.',
+      example: 'tên miền đuôi .xyz, .top, link bit.ly, ảnh bị cắt',
     },
     {
-      level: 'Nguy Hiểm (Malicious)',
+      level: 'Rủi Ro Cao / Nghi Lừa Đảo',
       color: 'text-red-400 bg-red-500/10 border-red-500/30',
       icon: AlertOctagon,
-      description: 'Đã bị báo cáo lừa đảo, giả mạo giao diện ngân hàng, chứa mã độc đánh cắp mật khẩu hoặc OTP.',
-      example: 'link giả mạo đăng nhập vietcombank',
+      description: 'Trùng khớp danh sách cảnh báo hoặc mang nhiều dấu hiệu giả mạo ngân hàng, công an, đòi mã OTP, ép chuyển tiền.',
+      example: 'link giả mạo đăng nhập ngân hàng, tin nhắn đòi OTP',
     },
   ];
 
   const faqs = [
     {
       q: 'AICEE hoạt động như thế nào khi tôi gửi một đường link?',
-      a: 'AICEE tự động chuẩn hóa URL, tra cứu tức thời trên kho Blacklist/Whitelist và đưa dữ liệu vào mô hình AI Google Gemini để phân tích cú pháp, chứng chỉ SSL và nội dung trang web nhằm đưa ra điểm số rủi ro trong chưa đầy 2 giây.',
+      a: 'AICEE phân tích cấu trúc tên miền/URL (HTTPS, đuôi tên miền, từ khóa mạo danh), đối chiếu kho dữ liệu Whitelist/Blacklist nội bộ và dùng AI Gemini phân tích ngữ cảnh bạn gửi để đưa ra nhận định tham khảo kèm khuyến nghị xác minh. Lưu ý: hệ thống hiện chỉ đọc chuỗi tên miền chứ chưa truy cập đọc nội dung bên trong trang web đích.',
     },
     {
       q: 'Tôi có bị lộ thông tin cá nhân khi tải ảnh chụp màn hình lên kiểm tra không?',
-      a: 'Không. Toàn bộ hình ảnh và dữ liệu được mã hóa một chiều trong quá trình phân tích và được khử định danh (loại bỏ thông tin nhạy cảm) theo đúng Chính sách Bảo mật của chúng tôi.',
+      a: 'Dữ liệu bạn gửi được xử lý phục vụ phân tích rủi ro theo Chính sách Bảo mật của hệ thống. Tuy nhiên để an toàn hơn, bạn có thể che bớt thông tin cá nhân nhạy cảm (như số CCCD, mật khẩu) trước khi tải ảnh lên.',
     },
     {
-      q: 'AICEE có hỗ trợ tiện ích trên các trình duyệt máy tính không?',
-      a: 'Có, AICEE hỗ trợ đầy đủ tiện ích mở rộng (Extension) trên Chrome, Microsoft Edge, Cốc Cốc, Brave và Firefox để tự động cảnh báo bạn ngay khi bạn vừa truy cập một trang web độc hại.',
+      q: 'AICEE có khẳng định chắc chắn 100% một tin nhắn là lừa đảo hay an toàn không?',
+      a: 'Không. AI và quy tắc kỹ thuật chỉ đưa ra đánh giá mức độ rủi ro, giải thích lý do và chỉ rõ những điểm chưa thể kiểm chứng (như danh tính người gọi/chủ tài khoản ngoài đời) để hỗ trợ bạn tự xác minh trước khi quyết định.',
     },
   ];
 
@@ -158,10 +158,10 @@ const Home = () => {
                 <div className="flex items-center justify-center lg:justify-start space-x-4 mt-3 text-xs text-gray-400">
                   <span className="flex items-center gap-1">
                     <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
-                    Miễn phí 100%
+                    Có gói dùng thử miễn phí
                   </span>
                   <span>•</span>
-                  <span>Phát hiện nhanh sau 2s</span>
+                  <span>Phản hồi tham khảo nhanh</span>
                   <span>•</span>
                   <span>Không cần cài đặt</span>
                 </div>
@@ -341,7 +341,7 @@ const Home = () => {
               Phòng Vệ Đa Lớp Thông Minh
             </h2>
             <p className="text-gray-400 text-sm sm:text-base leading-relaxed">
-              Kết hợp nhiều thuật toán kiểm tra chuyên sâu giúp bạn an tâm tuyệt đối khi lướt web, mua sắm và giao dịch online.
+              Kết hợp nhiều lớp kiểm tra giúp bạn nhận diện dấu hiệu rủi ro và chủ động tự xác minh trước khi lướt web, mua sắm và giao dịch online.
             </p>
           </div>
 

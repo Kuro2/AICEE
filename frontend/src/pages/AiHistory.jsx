@@ -97,25 +97,25 @@ const AiHistory = () => {
     switch (status) {
       case 'safe':
         return {
-          label: 'An Toàn',
+          label: 'Ít Dấu Hiệu Rủi Ro',
           icon: <CheckCircle2 className="w-3.5 h-3.5" />,
           classes: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 shadow-[0_0_12px_rgba(16,185,129,0.2)]',
         };
       case 'warning':
         return {
-          label: 'Cảnh Báo',
+          label: 'Cảnh Giác / Cần Xác Minh',
           icon: <AlertTriangle className="w-3.5 h-3.5" />,
           classes: 'bg-amber-500/15 text-amber-400 border-amber-500/30 shadow-[0_0_12px_rgba(245,158,11,0.2)]',
         };
       case 'danger':
         return {
-          label: 'Nguy Hiểm',
+          label: 'Rủi Ro Cao',
           icon: <AlertOctagon className="w-3.5 h-3.5" />,
           classes: 'bg-red-500/15 text-red-400 border-red-500/30 shadow-[0_0_12px_rgba(239,68,68,0.2)]',
         };
       default:
         return {
-          label: 'Thông Tin',
+          label: 'Chưa Đủ Dữ Liệu',
           icon: <Shield className="w-3.5 h-3.5" />,
           classes: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30 shadow-[0_0_12px_rgba(6,182,212,0.2)]',
         };
@@ -212,21 +212,21 @@ const AiHistory = () => {
             </div>
 
             <div className="p-5 rounded-2xl bg-emerald-500/[0.04] border border-emerald-500/20 backdrop-blur-xl">
-              <span className="text-xs font-medium text-emerald-400 block mb-1">Đã Xác Minh An Toàn</span>
+              <span className="text-xs font-medium text-emerald-400 block mb-1">Ít Dấu Hiệu Rủi Ro</span>
               <p className="text-2xl sm:text-3xl font-extrabold text-emerald-400 font-mono">{stats.safe}</p>
-              <span className="text-[11px] text-emerald-400/70 mt-1 block">Tên miền & tệp tin hợp lệ</span>
+              <span className="text-[11px] text-emerald-400/70 mt-1 block">Khớp tham khảo hợp lệ</span>
             </div>
 
             <div className="p-5 rounded-2xl bg-amber-500/[0.04] border border-amber-500/20 backdrop-blur-xl">
-              <span className="text-xs font-medium text-amber-400 block mb-1">Cảnh Báo Đáng Ngờ</span>
+              <span className="text-xs font-medium text-amber-400 block mb-1">Cảnh Giác / Cần Xác Minh</span>
               <p className="text-2xl sm:text-3xl font-extrabold text-amber-400 font-mono">{stats.warning}</p>
-              <span className="text-[11px] text-amber-400/70 mt-1 block">Có yếu tố rủi ro</span>
+              <span className="text-[11px] text-amber-400/70 mt-1 block">Có dấu hiệu nghi vấn hoặc thiếu ngữ cảnh</span>
             </div>
 
             <div className="p-5 rounded-2xl bg-red-500/[0.04] border border-red-500/20 backdrop-blur-xl">
-              <span className="text-xs font-medium text-red-400 block mb-1">Mối Nguy Độc Hại</span>
+              <span className="text-xs font-medium text-red-400 block mb-1">Rủi Ro Cao</span>
               <p className="text-2xl sm:text-3xl font-extrabold text-red-400 font-mono">{stats.danger}</p>
-              <span className="text-[11px] text-red-400/70 mt-1 block">Phát hiện lừa đảo & mã độc</span>
+              <span className="text-[11px] text-red-400/70 mt-1 block">Nghi ngờ lừa đảo / giả mạo</span>
             </div>
           </div>
 
@@ -262,10 +262,10 @@ const AiHistory = () => {
                   className="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-gray-300 focus:outline-none focus:border-cyan-500/50 cursor-pointer"
                 >
                   <option value="all">Tất cả mức độ</option>
-                  <option value="safe">✅ An Toàn</option>
-                  <option value="warning">⚠️ Cảnh Báo</option>
-                  <option value="danger">❌ Nguy Hiểm</option>
-                  <option value="info">ℹ️ Thông Tin</option>
+                  <option value="safe">Ít dấu hiệu rủi ro</option>
+                  <option value="warning">Cảnh giác / Cần xác minh</option>
+                  <option value="danger">Rủi ro cao</option>
+                  <option value="info">Chưa đủ dữ liệu</option>
                 </select>
               </div>
             </div>

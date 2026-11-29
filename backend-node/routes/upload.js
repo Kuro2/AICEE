@@ -138,7 +138,8 @@ router.post('/', optionalAuth, upload.array('files', 5), async (req, res) => {
 
     // Tổng hợp kết quả
     const overallStatus = analyses.some(a => a.status === 'danger') ? 'danger' :
-                          analyses.some(a => a.status === 'warning') ? 'warning' : 'safe';
+                          analyses.some(a => a.status === 'warning') ? 'warning' :
+                          analyses.every(a => a.status === 'safe') ? 'safe' : 'info';
     const combinedText = analyses.length === 1
       ? analyses[0].text
       : analyses.map(a => `**${a.fileName}**:\n${a.text}`).join('\n\n---\n\n');
