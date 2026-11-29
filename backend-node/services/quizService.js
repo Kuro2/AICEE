@@ -47,7 +47,7 @@ Quy tắc biên soạn:
 /**
  * Tạo câu hỏi trắc nghiệm tự động bằng Gemini AI từ nội dung văn bản / bài báo
  */
-async function generateQuizWithAI(content, count = 2) {
+async function generateQuizWithAI(content, count = 2, options = {}) {
   if (!content || !content.trim()) {
     throw new Error('Nội dung bài viết không được để trống');
   }
@@ -74,6 +74,18 @@ async function generateQuizWithAI(content, count = 2) {
       });
 
       const result = await model.generateContent(prompt);
+      const usageMeta = result.response?.usageMetadata;
+      if (typeof options?.onUsage === 'function') {
+        options.onUsage({
+          modelUsed: modelName,
+          source: 'gemini-quiz',
+          usage: usageMeta ? {
+            promptTokenCount: usageMeta.promptTokenCount || 0,
+            candidatesTokenCount: usageMeta.candidatesTokenCount || 0,
+            totalTokenCount: usageMeta.totalTokenCount || 0
+          } : null
+        });
+      }
       let text = result.response.text().trim();
 
       // Làm sạch markdown code block nếu có

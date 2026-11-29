@@ -2,10 +2,11 @@ const express = require('express');
 const router = express.Router();
 const { authenticate } = require('../middleware/auth');
 const { UserModel } = require('../models/User');
+const { getEffectivePlanStatus, normalizePlanId } = require('../services/usageService');
 
 /**
  * @route   GET /api/subscription
- * @desc    Lấy thông tin gói cước hiện tại của người dùng
+ * @desc    Lấy thông tin gói cước và hạn mức hiện tại của người dùng
  * @access  Private
  */
 router.get('/', authenticate, async (req, res) => {
@@ -13,12 +14,25 @@ router.get('/', authenticate, async (req, res) => {
     const user = await UserModel.findById(req.user.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
+    const status = getEffectivePlanStatus(user);
+
     res.json({
       success: true,
       data: {
-        plan: user.plan || 'free',
-        scanCount: user.scanCount || 0,
-        subscriptionExpires: user.subscriptionExpires || null
+        plan: status.rawPlan,
+        effectivePlan: status.effectivePlan,
+        scanCount: status.usedCount,
+        usedCount: status.usedCount,
+        limit: status.limit,
+        remaining: status.remaining,
+        quotaPeriod: status.quotaPeriod,
+        isPaidPlan: status.isPaidPlan,
+        isExpired: status.isExpired,
+        subscriptionExpires: status.subscriptionExpires,
+        freeLifetimeUsed: user.freeLifetimeUsed || 0,
+        totalTokensUsed: user.totalTokensUsed || 0,
+        totalEstimatedCostVnd: user.totalEstimatedCostVnd || 0,
+        planConfig: status.planConfig
       }
     });
   } catch (error) {
@@ -43,18 +57,21 @@ router.post('/upgrade', authenticate, async (req, res) => {
     const user = await UserModel.findById(req.user.id);
     if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản người dùng' });
 
-    // Cập nhật gói cước
-    user.plan = plan;
+    // Cập nhật gói cước (chuan hoa 'api' -> 'platform-api')
+    const normalizedPlan = normalizePlanId(plan);
+    user.plan = normalizedPlan;
 
-    // Nếu nâng cấp lên premium/business/api/platform-api, set hạn dùng là 30 ngày (hoặc 1 năm cho business)
-    if (plan !== 'free') {
+    // Nếu nâng cấp lên premium/business/platform-api, reset luot ngay va set han dung
+    if (normalizedPlan !== 'free') {
       const expires = new Date();
-      if (plan === 'business') {
+      if (normalizedPlan === 'business') {
         expires.setFullYear(expires.getFullYear() + 1); // 1 năm
       } else {
         expires.setMonth(expires.getMonth() + 1); // 1 tháng
       }
       user.subscriptionExpires = expires;
+      user.scanCount = 0;
+      user.lastScanReset = new Date();
     } else {
       user.subscriptionExpires = null;
     }

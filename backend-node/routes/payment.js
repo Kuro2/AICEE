@@ -48,6 +48,8 @@ async function fulfillOrder(order, transactionData = null) {
       expires.setMonth(expires.getMonth() + 1);
     }
     user.subscriptionExpires = expires;
+    user.scanCount = 0;
+    user.lastScanReset = new Date();
     await user.save();
     console.log(`[SePay] Đã nâng cấp thành công gói ${user.plan} cho user: ${user.email} (${user._id})`);
   }

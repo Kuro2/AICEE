@@ -18,13 +18,41 @@ import {
   RefreshCw, 
   AlertCircle 
 } from 'lucide-react';
-import { paymentAPI, authAPI } from '@/services/api';
+import { paymentAPI, authAPI, subscriptionAPI } from '@/services/api';
 
 const Pricing = () => {
   const [loading, setLoading] = useState(false);
   const [billingCycle, setBillingCycle] = useState('monthly');
   const navigate = useNavigate();
   const [user, setUser] = useState(() => authAPI.getCurrentUser());
+
+  // Đồng bộ trạng thái gói cước thực tế từ backend khi mở trang Pricing
+  useEffect(() => {
+    if (!authAPI.isAuthenticated()) return;
+    let isMounted = true;
+    subscriptionAPI.getSubscription()
+      .then((res) => {
+        if (!isMounted || !res?.success || !res?.data) return;
+        setUser((prev) => {
+          const base = prev || authAPI.getCurrentUser() || {};
+          const merged = {
+            ...base,
+            plan: (res.data.plan || base.plan || 'free').toLowerCase(),
+            scanCount: res.data.usedCount ?? res.data.scanCount ?? base.scanCount ?? 0,
+            limit: res.data.limit ?? base.limit ?? null,
+            quotaPeriod: res.data.quotaPeriod || base.quotaPeriod,
+            subscriptionExpires: res.data.subscriptionExpires || null,
+            isExpired: Boolean(res.data.isExpired)
+          };
+          localStorage.setItem('aicee_user', JSON.stringify(merged));
+          return merged;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // SePay Payment Modal State
   const [paymentModal, setPaymentModal] = useState({
@@ -168,14 +196,14 @@ setLoading(true);
     {
       id: 'free',
       name: 'Gói Free',
-      description: 'Dành cho cá nhân kiểm tra rủi ro cơ bản.',
+      description: 'Dành cho cá nhân trải nghiệm kiểm tra rủi ro cơ bản.',
       price: '0đ',
-      period: '/ tháng',
+      period: '/ trọn đời',
       buttonText: 'Gói hiện tại',
       buttonAction: () => handleUpgrade('free', '0'),
       highlight: false,
       features: [
-        'Giới hạn 5 lượt quét/ngày',
+        'Giới hạn 3 lượt quét AI miễn phí trọn đời',
         'Kiểm tra chủ động URL, SMS, Email',
         'Cảnh báo mức độ rủi ro (Risk Scoring)',
         'Khuyến nghị hành động cơ bản',
@@ -185,7 +213,7 @@ setLoading(true);
     {
       id: 'premium',
       name: 'Gói Premium',
-      description: 'Bảo vệ toàn diện, không giới hạn.',
+      description: 'Bảo vệ toàn diện hàng ngày cho cá nhân.',
       price: '49.000đ',
       period: '/ tháng',
       buttonText: 'Nâng cấp Premium',
@@ -193,7 +221,7 @@ setLoading(true);
       highlight: true, 
       features: [
         'Tất cả tính năng của gói Free',
-        'Không giới hạn lượt quét/ngày',
+        'Giới hạn 10 lượt quét AI mỗi ngày (tự động làm mới)',
         'Lưu trữ lịch sử quét vĩnh viễn',
         'Phân tích đa định dạng (Ảnh, Màn hình)',
         'Giải thích rủi ro bằng AI (Explainable AI)',
@@ -212,8 +240,8 @@ setLoading(true);
       highlight: false,
       features: [
         'Tất cả tính năng của gói Premium',
+        'Tối đa 50 tài khoản · 1.000 lượt/ngày (20 lượt/người/ngày)',
         'Bảng điều khiển quản lý tập trung (Dashboard)',
-        'Đồng bộ bảo vệ toàn bộ Học sinh/Sinh viên',
         'Tích hợp chương trình nâng cao nhận thức',
         'Báo cáo và thống kê nguy cơ cấp tổ chức',
         'Hỗ trợ kỹ thuật 24/7 ưu tiên'
@@ -335,24 +363,48 @@ setLoading(true);
 
               {(() => {
                 const currentPlanId = (user?.plan || 'free').toLowerCase();
-                const isCurrentPlan = currentPlanId === plan.id || (currentPlanId === 'platform-api' && plan.id === 'api');
+                const matchesPlan = currentPlanId === plan.id || (currentPlanId === 'platform-api' && plan.id === 'api');
+                const isPlanExpired = Boolean(
+                  user?.isExpired ||
+                  (currentPlanId !== 'free' && user?.subscriptionExpires && new Date(user.subscriptionExpires) <= new Date())
+                );
+                const isCurrentPlan = matchesPlan && !isPlanExpired;
+                const isExpiredMatch = matchesPlan && isPlanExpired;
+                const expiresLabel = isCurrentPlan && plan.id !== 'free' && user?.subscriptionExpires
+                  ? new Date(user.subscriptionExpires).toLocaleDateString('vi-VN')
+                  : null;
                 return (
-                  <button
-                    onClick={() => plan.buttonAction(plan.price)}
-                    disabled={isCurrentPlan}
-                    className={`w-full py-3.5 px-4 rounded-xl font-bold transition-all duration-300 mb-8 flex items-center justify-center gap-2 relative overflow-hidden group/btn ${
-                      isCurrentPlan
-                        ? 'opacity-85 cursor-default bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-[0_0_15px_rgba(16,185,129,0.2)]'
-                        : plan.highlight
-                          ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg hover:shadow-cyan-500/30 hover:scale-[1.02] active:scale-95'
-                          : 'bg-white text-black hover:bg-gray-100 hover:scale-[1.02] active:scale-95'
-                    }`}
-                  >
-                    {plan.highlight && !isCurrentPlan && (
-                      <div className="absolute inset-0 -translate-x-[150%] group-hover/btn:translate-x-[150%] transition-transform duration-1000 ease-in-out bg-gradient-to-r from-transparent via-white/30 to-transparent skew-x-12"></div>
+                  <div className="mb-8">
+                    <button
+                      onClick={() => plan.buttonAction(plan.price)}
+                      disabled={isCurrentPlan}
+                      className={`w-full py-3.5 px-4 rounded-xl font-bold transition-all duration-300 flex items-center justify-center gap-2 relative overflow-hidden group/btn ${
+                        isCurrentPlan
+                          ? 'opacity-85 cursor-default bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-[0_0_15px_rgba(16,185,129,0.2)]'
+                          : isExpiredMatch
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30'
+                            : plan.highlight
+                              ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg hover:shadow-cyan-500/30 hover:scale-[1.02] active:scale-95'
+                              : 'bg-white text-black hover:bg-gray-100 hover:scale-[1.02] active:scale-95'
+                      }`}
+                    >
+                      {plan.highlight && !isCurrentPlan && (
+                        <div className="absolute inset-0 -translate-x-[150%] group-hover/btn:translate-x-[150%] transition-transform duration-1000 ease-in-out bg-gradient-to-r from-transparent via-white/30 to-transparent skew-x-12"></div>
+                      )}
+                      <span className="relative z-10">
+                        {isCurrentPlan
+                          ? '✓ Gói hiện tại của bạn'
+                          : isExpiredMatch
+                            ? 'Gói đã hết hạn — Gia hạn ngay'
+                            : plan.buttonText}
+                      </span>
+                    </button>
+                    {expiresLabel && (
+                      <p className="text-[11px] text-emerald-300/80 text-center mt-2">
+                        HSD đến ngày {expiresLabel}
+                      </p>
                     )}
-                    <span className="relative z-10">{isCurrentPlan ? '✓ Gói hiện tại của bạn' : plan.buttonText}</span>
-                  </button>
+                  </div>
                 );
               })()}
 

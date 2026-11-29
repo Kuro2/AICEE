@@ -5,6 +5,8 @@ const path = require('path');
 const fs = require('fs');
 const { analyzeFile } = require('../services/aiService');
 const { optionalAuth } = require('../middleware/auth');
+const { checkScanLimit } = require('../middleware/subscription');
+const { recordAnalysisUsage } = require('../services/usageService');
 const ChatMessage = require('../models/ChatMessage');
 
 // Cấu hình multer - lưu file vào thư mục uploads
@@ -90,9 +92,9 @@ router.post('/image', optionalAuth, upload.single('image'), (req, res) => {
 /**
  * @route   POST /api/upload
  * @desc    Upload file, phân tích bằng AI và lưu vào lịch sử Chat
- * @access  Public
+ * @access  Private (giới hạn theo gói dịch vụ)
  */
-router.post('/', optionalAuth, upload.array('files', 5), async (req, res) => {
+router.post('/', optionalAuth, checkScanLimit, upload.array('files', 5), async (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({
@@ -116,6 +118,7 @@ router.post('/', optionalAuth, upload.array('files', 5), async (req, res) => {
     const analyses = await Promise.all(
       req.files.map(async (file, idx) => {
         const analysis = await analyzeFile(file.originalname, file.mimetype, file.path, userCustomText);
+        await recordAnalysisUsage({ userId, sessionId: sid, analysis });
 
         // Lưu preview: ưu tiên dataUrl từ client, hoặc base64 tự sinh, hoặc static url
         let preview = clientPreviews[idx] || `/uploads/${file.filename}`;

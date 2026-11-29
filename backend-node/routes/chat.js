@@ -3,6 +3,7 @@ const router = express.Router();
 const { sendToGemini, analyzeFile } = require('../services/aiService');
 const { optionalAuth } = require('../middleware/auth');
 const { checkScanLimit } = require('../middleware/subscription');
+const { recordUsage, recordAnalysisUsage, resolveTextRequestType } = require('../services/usageService');
 const ChatMessage = require('../models/ChatMessage');
 
 // Cache in-memory theo session để dự phòng
@@ -50,11 +51,14 @@ router.post('/', optionalAuth, checkScanLimit, async (req, res) => {
       contextHistory = memoryChatHistories.get(sid) || [];
     }
 
-    // Xử lý phản hồi AI
+    // Xử lý phản hồi AI & ghi nhận token telemetry
     let aiResponse;
     if (files && files.length > 0) {
       const fileResults = await Promise.all(
         files.map(f => analyzeFile(f.name, f.type, f.content || f.preview, message))
+      );
+      await Promise.all(
+        fileResults.map(analysis => recordAnalysisUsage({ userId, sessionId: sid, analysis }))
       );
       aiResponse = {
         text: fileResults.map(r => r.text).join('\n\n---\n\n'),
@@ -65,6 +69,14 @@ router.post('/', optionalAuth, checkScanLimit, async (req, res) => {
       };
     } else {
       aiResponse = await sendToGemini(message, contextHistory);
+      await recordUsage({
+        userId,
+        sessionId: sid,
+        requestType: resolveTextRequestType(aiResponse.source),
+        model: aiResponse.modelUsed || null,
+        source: aiResponse.source || null,
+        usage: aiResponse.usage || null
+      });
     }
 
     const userText = message || (files?.length ? `Đã gửi ${files.length} tệp để phân tích` : '');

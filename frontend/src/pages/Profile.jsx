@@ -75,7 +75,10 @@ const Profile = () => {
           const mergedUser = {
             ...currentUser,
             plan: (subData?.plan || currentUser.plan || 'free').toLowerCase(),
-            scanCount: subData?.scanCount ?? currentUser.scanCount ?? 0,
+            scanCount: subData?.usedCount ?? subData?.scanCount ?? currentUser.scanCount ?? 0,
+            limit: subData?.limit ?? null,
+            quotaPeriod: subData?.quotaPeriod || null,
+            isExpired: Boolean(subData?.isExpired),
             subscriptionExpires: subData?.subscriptionExpires || currentUser.subscriptionExpires
           };
           setUser(mergedUser);
@@ -396,57 +399,95 @@ const Profile = () => {
               </div>
 
               {/* Security Status Bar */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-                <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center space-x-3.5">
-                  <div className="p-3 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
-                    <Zap className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-xs text-gray-400 font-medium">Lượt Quét Hôm Nay</span>
-                    <p className="text-xl font-extrabold text-cyan-300">
-                      {isFree ? `${user?.scanCount || 0} / 5 Lượt` : 'Không giới hạn'}
-                    </p>
-                    <p className="text-[11px] text-gray-400 mt-0.5">
-                      {isFree ? `Còn ${Math.max(0, 5 - (user?.scanCount || 0))} lượt quét hôm nay` : 'Bảo vệ nâng cao không giới hạn'}
-                    </p>
-                  </div>
-                </div>
+              {(() => {
+                const quotaLimit = isFree
+                  ? 3
+                  : currentPlan === 'premium'
+                    ? 10
+                    : currentPlan === 'business'
+                      ? 20
+                      : user?.limit ?? null;
+                const usedCount = user?.scanCount || 0;
+                const isPlanExpired = Boolean(
+                  user?.isExpired ||
+                  (!isFree && user?.subscriptionExpires && new Date(user.subscriptionExpires) <= new Date())
+                );
+                const expiresStr = !isFree && user?.subscriptionExpires
+                  ? new Date(user.subscriptionExpires).toLocaleDateString('vi-VN')
+                  : null;
+                return (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+                      <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center space-x-3.5">
+                        <div className="p-3 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+                          <Zap className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <span className="text-xs text-gray-400 font-medium">
+                            {isFree ? 'Lượt Quét Miễn Phí (Trọn Đời)' : 'Lượt Quét Hôm Nay'}
+                          </span>
+                          <p className="text-xl font-extrabold text-cyan-300">
+                            {isPlanExpired
+                              ? 'Gói đã hết hạn'
+                              : quotaLimit !== null
+                                ? `${usedCount} / ${quotaLimit} Lượt`
+                                : 'Không giới hạn'}
+                          </p>
+                          <p className="text-[11px] text-gray-400 mt-0.5">
+                            {isPlanExpired
+                              ? 'Vui lòng gia hạn gói trên trang Bảng giá'
+                              : isFree
+                                ? `Còn ${Math.max(0, quotaLimit - usedCount)} lượt quét trọn đời`
+                                : quotaLimit !== null
+                                  ? `Còn ${Math.max(0, quotaLimit - usedCount)} lượt hôm nay`
+                                  : 'Bảo vệ nâng cao không giới hạn'}
+                          </p>
+                        </div>
+                      </div>
 
-                <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center space-x-3.5">
-                  <div className="p-3 rounded-xl bg-purple-500/20 text-purple-400 border border-purple-500/30">
-                    <Calendar className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-xs text-gray-400 font-medium">Ngày Tham Gia</span>
-                    <p className="text-sm font-bold text-white truncate max-w-[140px]">{joinDate}</p>
-                  </div>
-                </div>
-              </div>
+                      <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center space-x-3.5">
+                        <div className="p-3 rounded-xl bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                          <Calendar className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <span className="text-xs text-gray-400 font-medium">Ngày Tham Gia</span>
+                          <p className="text-sm font-bold text-white truncate max-w-[140px]">{joinDate}</p>
+                        </div>
+                      </div>
+                    </div>
 
-              {/* Plan Card Banner */}
-              <div className="p-6 rounded-2xl bg-gradient-to-r from-white/[0.04] to-white/[0.02] border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
-                <div className="flex items-center space-x-4">
-                  <div className="p-3.5 rounded-2xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
-                    <Award className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <span className="text-xs uppercase tracking-wider text-gray-400 font-semibold">Gói Dịch Vụ Đang Dùng</span>
-                    <h3 className="text-xl font-bold text-white">
-                      {currentPlan === 'premium' ? 'Gói Premium (Bảo vệ nâng cao)' :
-                       currentPlan === 'business' ? 'Gói Business (Tổ chức & Trường học)' :
-                       (currentPlan === 'platform-api' || currentPlan === 'api') ? 'Platform API (Doanh nghiệp)' :
-                       'Gói Free (Cá nhân cơ bản - 5 lượt/ngày)'}
-                    </h3>
-                  </div>
-                </div>
+                    {/* Plan Card Banner */}
+                    <div className="p-6 rounded-2xl bg-gradient-to-r from-white/[0.04] to-white/[0.02] border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
+                      <div className="flex items-center space-x-4">
+                        <div className="p-3.5 rounded-2xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+                          <Award className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <span className="text-xs uppercase tracking-wider text-gray-400 font-semibold">Gói Dịch Vụ Đang Dùng</span>
+                          <h3 className="text-xl font-bold text-white">
+                            {currentPlan === 'premium' ? 'Gói Premium (10 lượt AI/ngày)' :
+                             currentPlan === 'business' ? 'Gói Business (50 TK · 20 lượt/người/ngày)' :
+                             (currentPlan === 'platform-api' || currentPlan === 'api') ? 'Platform API (Doanh nghiệp)' :
+                             'Gói Free (Cá nhân cơ bản - 3 lượt trọn đời)'}
+                          </h3>
+                          {expiresStr && (
+                            <p className={`text-xs mt-1 ${isPlanExpired ? 'text-amber-300' : 'text-emerald-300/80'}`}>
+                              {isPlanExpired ? `Đã hết hạn từ ${expiresStr}` : `Hiệu lực đến ${expiresStr}`}
+                            </p>
+                          )}
+                        </div>
+                      </div>
 
                 <Link 
                   to="/pricing" 
                   className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-xs uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(6,182,212,0.3)] shrink-0"
                 >
-                  {isFree ? 'Nâng cấp Gói Pro' : 'Quản lý Gói cước'}
+                  {isFree ? 'Nâng cấp gói cước' : 'Quản lý Gói cước'}
                 </Link>
               </div>
+                  </>
+                );
+              })()}
 
               {/* Admin Panel Quick Access */}
               {user.role === 'admin' && (

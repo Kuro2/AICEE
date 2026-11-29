@@ -10,6 +10,7 @@ const {
 const { sendToGemini } = require('../services/aiService');
 const { optionalAuth } = require('../middleware/auth');
 const { checkScanLimit } = require('../middleware/subscription');
+const { recordUsage, resolveTextRequestType } = require('../services/usageService');
 
 /**
  * @route   GET /api/scan/stats
@@ -54,6 +55,7 @@ router.post('/url', optionalAuth, checkScanLimit, async (req, res) => {
     // Phân tích heuristic + đối chiếu Resource MongoDB
     const scanResult = await scanUrlWithDB(url);
     const formatted = formatScanResponse('url', scanResult);
+    await recordUsage({ userId: req.user?.id || null, requestType: 'scan_rule', source: 'scan_url' });
 
     // Tạo text phản hồi chi tiết
     let responseText = `**Kiểm tra URL: ${url}**\n\n`;
@@ -106,6 +108,7 @@ router.post('/email', optionalAuth, checkScanLimit, async (req, res) => {
 
     const scanResult = await scanEmailWithDB(email, subject || '', body || '');
     const formatted = formatScanResponse('email', scanResult);
+    await recordUsage({ userId: req.user?.id || null, requestType: 'scan_rule', source: 'scan_email' });
 
     let responseText = `**Phân tích Email: ${email}**\n\n`;
     responseText += formatted.text;
@@ -150,6 +153,7 @@ router.post('/phone', optionalAuth, checkScanLimit, async (req, res) => {
 
     const scanResult = await scanPhoneWithDB(phone);
     const formatted = formatScanResponse('phone', scanResult);
+    await recordUsage({ userId: req.user?.id || null, requestType: 'scan_rule', source: 'scan_phone' });
 
     let responseText = `**Xác minh Số Điện Thoại: ${phone}**\n\n`;
     responseText += formatted.text;
@@ -213,6 +217,13 @@ router.post('/quick', optionalAuth, checkScanLimit, async (req, res) => {
     } else {
       // Dùng AI để phân tích text chung
       const aiResponse = await sendToGemini(trimmed);
+      await recordUsage({
+        userId: req.user?.id || null,
+        requestType: resolveTextRequestType(aiResponse.source),
+        model: aiResponse.modelUsed || null,
+        source: aiResponse.source || null,
+        usage: aiResponse.usage || null
+      });
       return res.json({
         success: true,
         data: {
@@ -227,6 +238,7 @@ router.post('/quick', optionalAuth, checkScanLimit, async (req, res) => {
     }
 
     const formatted = formatScanResponse(type, scanResult);
+    await recordUsage({ userId: req.user?.id || null, requestType: 'scan_rule', source: `scan_${type}` });
 
     res.json({
       success: true,

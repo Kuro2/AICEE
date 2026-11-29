@@ -9,6 +9,16 @@ const Quiz = require('../models/Quiz');
 const QuizTopic = require('../models/QuizTopic');
 const News = require('../models/News');
 const Report = require('../models/Report');
+const UsageLog = require('../models/UsageLog');
+const {
+  PLAN_CONFIG,
+  normalizePlanId,
+  getEffectivePlanStatus,
+  recordUsage,
+  escapeRegex,
+  buildPlanMatch,
+  summarizeTokenAgg
+} = require('../services/usageService');
 const { generateQuizWithAI, exportToExcel, getTemplateBuffer, parseExcelBuffer } = require('../services/quizService');
 const multer = require('multer');
 const memoryUpload = multer({
@@ -126,6 +136,22 @@ router.get('/stats', async (req, res) => {
       day.revenue = paymentMap[day.dateStr]?.revenue || 0;
     });
 
+    // 5. Thống kê token AI & chi phí ước tính từ UsageLog
+    const tokenRows = await UsageLog.aggregate([
+      {
+        $group: {
+          _id: '$requestType',
+          calls: { $sum: 1 },
+          totalPromptTokens: { $sum: '$promptTokens' },
+          totalCandidatesTokens: { $sum: '$candidatesTokens' },
+          totalTokens: { $sum: '$totalTokens' },
+          totalCostVnd: { $sum: '$estimatedCostVnd' }
+        }
+      }
+    ]);
+    const tokenStats = summarizeTokenAgg(tokenRows);
+    const businessSeatsUsed = (planMap['business'] || 0) + (planMap['business_yearly'] || 0);
+
     res.json({
       success: true,
       data: {
@@ -133,11 +159,14 @@ router.get('/stats', async (req, res) => {
         usersByRole,
         usersByPlan,
         paidUsersCount,
+        businessSeatsUsed,
+        businessSeatsLimit: PLAN_CONFIG.business.maxAccounts,
         totalRevenue,
         totalSuccessPayments,
         trendData: days,
         totalChatMessages: await ChatMessage.countDocuments(),
-        totalChatSessions: (await ChatMessage.distinct('sessionId')).length
+        totalChatSessions: (await ChatMessage.distinct('sessionId')).length,
+        tokenStats
       }
     });
   } catch (error) {
@@ -162,12 +191,13 @@ router.get('/transactions', async (req, res) => {
     if (status && status !== 'all') {
       query.status = status;
     }
-    if (plan && plan !== 'all') {
-      query.plan = plan;
+    const planMatch = buildPlanMatch(plan);
+    if (planMatch) {
+      query.plan = planMatch;
     }
 
     if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), 'i');
+      const searchRegex = new RegExp(escapeRegex(search.trim()), 'i');
       const matchedUsers = await UserModel.find({
         $or: [
           { name: searchRegex },
@@ -224,38 +254,85 @@ router.get('/transactions', async (req, res) => {
 
 /**
  * @route   GET /api/admin/users
- * @desc    Lấy danh sách người dùng
+ * @desc    Lấy danh sách người dùng (kèm lọc gói, tìm kiếm, hạn mức và token AI)
  * @access  Private/Admin
  */
 router.get('/users', async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 20;
     const skip = (page - 1) * limit;
+    const { search, plan } = req.query;
 
-    const users = await UserModel.find()
-      .select('-password') // Không trả về mật khẩu
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
+    const query = {};
+    const planMatch = buildPlanMatch(plan, { includeFreeFallback: true });
+    if (planMatch) {
+      query.plan = planMatch;
+    }
 
-    const total = await UserModel.countDocuments();
+    if (search && search.trim()) {
+      const searchRegex = new RegExp(escapeRegex(search.trim()), 'i');
+      query.$or = [
+        { name: searchRegex },
+        { email: searchRegex }
+      ];
+    }
+
+    const [users, total, planAgg] = await Promise.all([
+      UserModel.find(query)
+        .select('-password')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      UserModel.countDocuments(query),
+      UserModel.aggregate([
+        { $group: { _id: { $ifNull: ['$plan', 'free'] }, count: { $sum: 1 } } }
+      ])
+    ]);
+
+    const planMap = Object.fromEntries(planAgg.map(p => [String(p._id || 'free').toLowerCase(), p.count]));
+    const byPlan = {
+      free: (planMap['free'] || 0) + (planMap[''] || 0),
+      premium: (planMap['premium'] || 0) + (planMap['premium_monthly'] || 0),
+      business: (planMap['business'] || 0) + (planMap['business_yearly'] || 0),
+      api: (planMap['api'] || 0) + (planMap['platform-api'] || 0)
+    };
+    const totalAll = byPlan.free + byPlan.premium + byPlan.business + byPlan.api;
+    const paidCount = byPlan.premium + byPlan.business + byPlan.api;
 
     res.json({
       success: true,
       data: {
         users: users.map(u => {
           const obj = u.toObject();
+          const status = getEffectivePlanStatus(obj);
           obj.id = obj._id;
           delete obj._id;
-          obj.plan = obj.plan || 'free';
+          obj.plan = status.rawPlan;
+          obj.effectivePlan = status.effectivePlan;
+          obj.usedCount = status.usedCount;
+          obj.limit = status.limit;
+          obj.quotaPeriod = status.quotaPeriod;
+          obj.isPaidPlan = status.isPaidPlan;
+          obj.isExpired = status.isExpired;
+          obj.freeLifetimeUsed = obj.freeLifetimeUsed || 0;
+          obj.totalTokensUsed = obj.totalTokensUsed || 0;
+          obj.totalEstimatedCostVnd = Number((obj.totalEstimatedCostVnd || 0).toFixed(2));
           return obj;
         }),
+        summary: {
+          totalAll,
+          freeCount: byPlan.free,
+          paidCount,
+          businessSeatsUsed: byPlan.business,
+          businessSeatsLimit: PLAN_CONFIG.business.maxAccounts,
+          byPlan
+        },
         pagination: {
           total,
           page,
           limit,
-          totalPages: Math.ceil(total / limit)
+          totalPages: Math.max(1, Math.ceil(total / limit))
         }
       }
     });
@@ -274,21 +351,40 @@ router.put('/users/:id/plan', async (req, res) => {
   try {
     const { plan } = req.body;
     const validPlans = ['free', 'premium', 'business', 'api', 'platform-api'];
-    if (!validPlans.includes(plan)) {
+    if (!validPlans.includes(String(plan || '').toLowerCase())) {
       return res.status(400).json({ success: false, message: 'Gói cước không hợp lệ: ' + plan });
     }
 
+    const normalizedPlan = normalizePlanId(plan);
+
+    if (normalizedPlan === 'business') {
+      const currentBusinessCount = await UserModel.countDocuments({
+        _id: { $ne: req.params.id },
+        plan: { $in: ['business', 'business_yearly'] }
+      });
+      if (currentBusinessCount >= PLAN_CONFIG.business.maxAccounts) {
+        return res.status(400).json({
+          success: false,
+          message: `Gói Business đã đạt giới hạn tối đa ${PLAN_CONFIG.business.maxAccounts} tài khoản.`
+        });
+      }
+    }
+
     const expires = new Date();
-    if (plan === 'business') {
+    if (normalizedPlan === 'business') {
       expires.setFullYear(expires.getFullYear() + 1); // 1 năm
-    } else if (plan !== 'free') {
+    } else if (normalizedPlan !== 'free') {
       expires.setMonth(expires.getMonth() + 1); // 1 tháng
     }
 
     const updateData = {
-      plan,
-      subscriptionExpires: plan === 'free' ? null : expires
+      plan: normalizedPlan,
+      subscriptionExpires: normalizedPlan === 'free' ? null : expires
     };
+    if (normalizedPlan !== 'free') {
+      updateData.scanCount = 0;
+      updateData.lastScanReset = new Date();
+    }
 
     const user = await UserModel.findByIdAndUpdate(req.params.id, updateData, { new: true }).select('-password');
     if (!user) {
@@ -296,13 +392,19 @@ router.put('/users/:id/plan', async (req, res) => {
     }
 
     const obj = user.toObject();
+    const status = getEffectivePlanStatus(obj);
     obj.id = obj._id;
     delete obj._id;
-    obj.plan = obj.plan || 'free';
+    obj.plan = status.rawPlan;
+    obj.usedCount = status.usedCount;
+    obj.limit = status.limit;
+    obj.quotaPeriod = status.quotaPeriod;
+    obj.isPaidPlan = status.isPaidPlan;
+    obj.isExpired = status.isExpired;
 
     res.json({ 
       success: true, 
-      message: `Đã cập nhật gói thành ${plan.toUpperCase()}`, 
+      message: `Đã cập nhật gói thành ${status.planConfig.name}`, 
       data: { user: obj } 
     });
   } catch (error) {
@@ -952,7 +1054,20 @@ router.post('/quiz/generate', async (req, res) => {
 
     // Đặt giới hạn an toàn cho số lượng câu hỏi sinh bằng AI: Tối thiểu 1 câu, tối đa 10 câu
     const safeCount = Math.min(Math.max(parseInt(count, 10) || 3, 1), 10);
-    const questions = await generateQuizWithAI(contentToAnalyze, safeCount);
+    let quizTelemetry = null;
+    const questions = await generateQuizWithAI(contentToAnalyze, safeCount, {
+      onUsage: (t) => {
+        quizTelemetry = t;
+      }
+    });
+
+    await recordUsage({
+      userId: req.user?.id || null,
+      requestType: quizTelemetry?.source === 'gemini-quiz' ? 'quiz' : 'scan_rule',
+      model: quizTelemetry?.modelUsed || null,
+      source: quizTelemetry?.source || 'fallback',
+      usage: quizTelemetry?.usage || null
+    });
 
     // Gắn sourceNewsId nếu có
     const finalQuestions = questions.map(q => ({
@@ -964,7 +1079,8 @@ router.post('/quiz/generate', async (req, res) => {
       success: true,
       message: `AI đã sinh thành công ${finalQuestions.length} câu hỏi trắc nghiệm!`,
       data: {
-        questions: finalQuestions
+        questions: finalQuestions,
+        tokenUsage: quizTelemetry?.usage || null
       }
     });
   } catch (error) {

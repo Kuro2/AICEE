@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { adminAPI } from '@/services/api';
+import React, { useState, useEffect, useCallback } from 'react';
+import { adminAPI, authAPI } from '@/services/api';
 import { 
   Users, 
   FileText, 
@@ -15,9 +15,12 @@ import {
   PieChart as PieIcon,
   Calendar,
   MessageSquare,
-  AlertTriangle
+  AlertTriangle,
+  Cpu,
+  RefreshCw,
+  Image as ImageIcon
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -86,22 +89,38 @@ const CustomPieTooltip = ({ active, payload }) => {
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const navigate = useNavigate();
+
+  const fetchStats = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await adminAPI.getStats();
+      if (res.success) {
+        setStats(res.data);
+      } else {
+        setError(res.message || 'Không thể tải dữ liệu thống kê.');
+      }
+    } catch (err) {
+      console.error('Lỗi tải thống kê:', err);
+      if (err?.status === 401 || err?.status === 403) {
+        authAPI.logout();
+        navigate('/login', { replace: true });
+        return;
+      }
+      setError(
+        err?.message ||
+        'Không thể kết nối đến máy chủ. Nếu server đang khởi động lại, vui lòng bấm Thử lại sau vài giây.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [navigate]);
 
   useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const res = await adminAPI.getStats();
-        if (res.success) {
-          setStats(res.data);
-        }
-      } catch (error) {
-        console.error('Lỗi tải thống kê:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchStats();
-  }, []);
+  }, [fetchStats]);
 
   if (loading) {
     return (
@@ -112,10 +131,53 @@ const AdminDashboard = () => {
     );
   }
 
-  const totalUsers = stats?.totalUsers || 0;
-  const paidUsersCount = stats?.paidUsersCount || 0;
+  if (error || !stats) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 px-6 text-center rounded-3xl bg-red-500/5 border border-red-500/20 text-white font-sans">
+        <AlertTriangle className="w-12 h-12 text-amber-400 mb-4" />
+        <h2 className="text-xl font-bold mb-2">Chưa tải được dữ liệu thống kê</h2>
+        <p className="text-sm text-gray-300 max-w-md mb-6">
+          {error || 'Phiên đăng nhập có thể đã hết hạn hoặc máy chủ đang phản hồi chậm.'}
+        </p>
+        <div className="flex flex-wrap gap-3 justify-center">
+          <button
+            onClick={fetchStats}
+            className="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-all"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Thử lại
+          </button>
+          <Link
+            to="/login"
+            className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-gray-200 font-bold text-xs uppercase tracking-wider transition-all"
+          >
+            Đăng nhập lại
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const totalUsers = stats.totalUsers || 0;
+  const paidUsersCount = stats.paidUsersCount || 0;
   const conversionRate = totalUsers > 0 ? ((paidUsersCount / totalUsers) * 100).toFixed(1) : 0;
-  const totalRevenue = stats?.totalRevenue || 0;
+  const totalRevenue = stats.totalRevenue || 0;
+  const tokenStats = stats.tokenStats || {
+    totalAiCalls: 0,
+    totalPromptTokens: 0,
+    totalCandidatesTokens: 0,
+    totalTokens: 0,
+    totalEstimatedCostVnd: 0,
+    byType: {}
+  };
+  const byType = tokenStats.byType || {};
+  const textStats = byType.text || { calls: 0, avgTotalTokens: 0, avgPromptTokens: 0, avgCandidatesTokens: 0, avgCostVnd: 0 };
+  const imageStats = byType.image || { calls: 0, avgTotalTokens: 0, avgPromptTokens: 0, avgCandidatesTokens: 0, avgCostVnd: 0 };
+  const quizStats = byType.quiz || { calls: 0, avgTotalTokens: 0, avgCostVnd: 0 };
+  const localCalls =
+    (byType.qr_local?.calls || 0) +
+    (byType.scan_rule?.calls || 0) +
+    (byType.document_stub?.calls || 0);
 
   const statCards = [
     { 
@@ -339,7 +401,9 @@ const AdminDashboard = () => {
               Cơ cấu gói cước
             </div>
             <h2 className="text-xl font-bold text-white mb-1">Tỷ Lệ Gói Người Dùng</h2>
-            <p className="text-gray-400 text-xs mb-6">Phân loại tài khoản theo hạng dịch vụ đang hoạt động.</p>
+            <p className="text-gray-400 text-xs mb-6">
+              Business đang dùng: {stats.businessSeatsUsed || 0}/{stats.businessSeatsLimit || 50} tài khoản.
+            </p>
 
             {/* Donut PieChart */}
             <div className="w-full h-56 relative flex items-center justify-center">
@@ -453,23 +517,69 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        {/* Security Audit Badge */}
+        {/* AI Token & Cost Telemetry Card */}
         <div className="p-8 rounded-3xl bg-gradient-to-b from-cyan-950/30 to-blue-950/20 border border-cyan-500/30 backdrop-blur-xl flex flex-col justify-between">
           <div>
-            <div className="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 mb-4">
-              <Sparkles className="w-6 h-6" />
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-11 h-11 rounded-2xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400">
+                <Cpu className="w-6 h-6" />
+              </div>
+              <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">
+                {tokenStats.totalAiCalls || 0} AI calls
+              </span>
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">Hạ Tầng AI Gemini</h3>
-            <p className="text-xs text-gray-300 leading-relaxed">
-              API Google Gemini hiện đang trực tiếp hỗ trợ phân tích đa phương thức với thời gian phản hồi trung bình 1.8 giây/yêu cầu.
+            <h3 className="text-lg font-bold text-white mb-1">Đo Lường Token AI Gemini</h3>
+            <p className="text-xs text-gray-400 mb-4">
+              Tổng cộng: <span className="text-white font-mono font-bold">{(tokenStats.totalTokens || 0).toLocaleString('vi-VN')}</span> tokens
+              {' '}· Ước tính <span className="text-emerald-300 font-mono font-bold">{(tokenStats.totalEstimatedCostVnd || 0).toLocaleString('vi-VN')} đ</span>
             </p>
+
+            <div className="space-y-2.5 text-xs">
+              <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between">
+                <div>
+                  <div className="font-semibold text-white flex items-center gap-1.5">
+                    <MessageSquare className="w-3.5 h-3.5 text-cyan-400" />
+                    Chat Chữ AI ({textStats.calls || 0} lượt)
+                  </div>
+                  <div className="text-[11px] text-gray-400 mt-0.5">
+                    TB: ~{(textStats.avgTotalTokens || 0).toLocaleString('vi-VN')} tok/lần ({textStats.avgPromptTokens || 0} in + {textStats.avgCandidatesTokens || 0} out)
+                  </div>
+                </div>
+                <span className="font-mono text-cyan-300 font-semibold">{textStats.avgCostVnd || 0} đ</span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between">
+                <div>
+                  <div className="font-semibold text-white flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-purple-400" />
+                    Phân tích Ảnh Vision ({imageStats.calls || 0} lượt)
+                  </div>
+                  <div className="text-[11px] text-gray-400 mt-0.5">
+                    TB: ~{(imageStats.avgTotalTokens || 0).toLocaleString('vi-VN')} tok/ảnh ({imageStats.avgPromptTokens || 0} in + {imageStats.avgCandidatesTokens || 0} out)
+                  </div>
+                </div>
+                <span className="font-mono text-purple-300 font-semibold">{imageStats.avgCostVnd || 0} đ</span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between">
+                <div>
+                  <div className="font-semibold text-white flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                    Sinh Quiz ({quizStats.calls || 0}) · Local/Rule ({localCalls})
+                  </div>
+                  <div className="text-[11px] text-gray-400 mt-0.5">
+                    Quiz TB: ~{(quizStats.avgTotalTokens || 0).toLocaleString('vi-VN')} tok · Local QR/Rule: 0 tok
+                  </div>
+                </div>
+                <span className="font-mono text-amber-300 font-semibold">{quizStats.avgCostVnd || 0} đ</span>
+              </div>
+            </div>
           </div>
 
-          <div className="pt-6 border-t border-white/10">
-            <span className="text-[11px] uppercase tracking-wider text-cyan-400 font-bold block mb-1">
-              Bảo mật cấp độ cao
+          <div className="pt-4 mt-4 border-t border-white/10">
+            <span className="text-[11px] text-gray-400 block">
+              Đơn giá quy đổi tham chiếu: $0.10/1M input · $0.40/1M output (Flash-Lite, 25.400 đ/USD)
             </span>
-            <span className="text-xs text-gray-400">Bảo mật định danh 256-bit SSL</span>
           </div>
         </div>
       </div>

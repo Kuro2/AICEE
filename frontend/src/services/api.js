@@ -244,7 +244,14 @@ export const uploadAPI = {
       },
       body: formData,
     });
-    return res.json();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const error = new Error(data.message || `HTTP Error ${res.status}`);
+      error.status = res.status;
+      error.data = data;
+      throw error;
+    }
+    return data;
   },
 
   /**
@@ -299,7 +306,17 @@ export const resourceAPI = {
 // ── Admin API ─────────────────────────────────────────────
 export const adminAPI = {
   getStats: () => request('GET', '/admin/stats'),
-  getUsers: (page = 1, limit = 20) => request('GET', `/admin/users?page=${page}&limit=${limit}`),
+  getUsers: (pageOrParams = 1, limit = 20) => {
+    const params = typeof pageOrParams === 'object' && pageOrParams !== null
+      ? pageOrParams
+      : { page: pageOrParams, limit };
+    const searchParams = new URLSearchParams();
+    if (params.page) searchParams.append('page', params.page);
+    if (params.limit) searchParams.append('limit', params.limit);
+    if (params.plan && params.plan !== 'all') searchParams.append('plan', params.plan);
+    if (params.search) searchParams.append('search', params.search);
+    return request('GET', `/admin/users?${searchParams.toString()}`);
+  },
   getTransactions: (params = {}) => {
     const searchParams = new URLSearchParams();
     if (params.page) searchParams.append('page', params.page);

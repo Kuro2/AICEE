@@ -10,11 +10,14 @@ const userSchema = new mongoose.Schema({
   lastLogin: { type: Date, default: null },
   googleId: { type: String, default: null },
   facebookId: { type: String, default: null },
-  // Các trường phục vụ chức năng đăng ký (Subscription)
+  // Các trường phục vụ chức năng đăng ký (Subscription) & do luong token AI
   plan: { type: String, enum: ['free', 'premium', 'business', 'api', 'platform-api'], default: 'free' },
   scanCount: { type: Number, default: 0 },
+  freeLifetimeUsed: { type: Number, default: 0 },
   lastScanReset: { type: Date, default: null },
-  subscriptionExpires: { type: Date, default: null }
+  subscriptionExpires: { type: Date, default: null },
+  totalTokensUsed: { type: Number, default: 0 },
+  totalEstimatedCostVnd: { type: Number, default: 0 }
 }, {
   timestamps: true
 });
@@ -36,6 +39,9 @@ function formatUser(userDoc) {
   // Mặc định gói Free và số lượt quét nếu chưa có trong DB
   if (!obj.plan) obj.plan = 'free';
   if (obj.scanCount === undefined || obj.scanCount === null) obj.scanCount = 0;
+  if (obj.freeLifetimeUsed === undefined || obj.freeLifetimeUsed === null) obj.freeLifetimeUsed = 0;
+  if (obj.totalTokensUsed === undefined || obj.totalTokensUsed === null) obj.totalTokensUsed = 0;
+  if (obj.totalEstimatedCostVnd === undefined || obj.totalEstimatedCostVnd === null) obj.totalEstimatedCostVnd = 0;
   return obj;
 }
 

@@ -188,7 +188,7 @@ const Login = () => {
               {isRegisterMode ? 'Tạo Tài Khoản Mới' : 'Chào Mừng Trở Lại'}
             </h1>
             <p className="text-xs text-gray-400 mt-1">
-              {isRegisterMode ? 'Đăng ký để nhận 5 lượt quét AI miễn phí mỗi ngày' : 'Đăng nhập vào hệ thống phòng vệ AICEE'}
+              {isRegisterMode ? 'Đăng ký để nhận 3 lượt quét AI miễn phí trọn đời' : 'Đăng nhập vào hệ thống phòng vệ AICEE'}
             </p>
           </div>
 
