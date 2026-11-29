@@ -1,19 +1,284 @@
 {
-  "timestamp": "2026-11-29T04:48:25.843Z",
-  "datasetSize": 33,
+  "timestamp": "2026-11-29T07:51:01.145Z",
+  "datasetSize": 204,
+  "roadmapSurveySize": 6,
   "metrics": {
-    "exactAccuracy": 100,
-    "binaryAccuracy": 100,
+    "exactAccuracy": 95.1,
+    "binaryAccuracy": 95.1,
     "precision": 100,
-    "recall": 100,
-    "f1Score": 100,
-    "avgLatencyMs": 0.24
+    "recall": 91.38,
+    "f1Score": 95.5,
+    "avgLatencyMs": 0.05
   },
   "confusionMatrix": {
-    "tp": 18,
+    "tp": 106,
     "fp": 0,
-    "tn": 15,
-    "fn": 0
+    "tn": 88,
+    "fn": 10
   },
-  "mismatches": []
+  "byType": {
+    "url": {
+      "total": 45,
+      "exactMatches": 43,
+      "tp": 28,
+      "fp": 0,
+      "tn": 15,
+      "fn": 2,
+      "exactAccuracy": 95.56,
+      "binaryAccuracy": 95.56,
+      "precision": 100,
+      "recall": 93.33,
+      "f1Score": 96.55,
+      "avgLatencyMs": 0
+    },
+    "email": {
+      "total": 30,
+      "exactMatches": 29,
+      "tp": 17,
+      "fp": 0,
+      "tn": 12,
+      "fn": 1,
+      "exactAccuracy": 96.67,
+      "binaryAccuracy": 96.67,
+      "precision": 100,
+      "recall": 94.44,
+      "f1Score": 97.14,
+      "avgLatencyMs": 0
+    },
+    "phone": {
+      "total": 20,
+      "exactMatches": 20,
+      "tp": 12,
+      "fp": 0,
+      "tn": 8,
+      "fn": 0,
+      "exactAccuracy": 100,
+      "binaryAccuracy": 100,
+      "precision": 100,
+      "recall": 100,
+      "f1Score": 100,
+      "avgLatencyMs": 0
+    },
+    "qr": {
+      "total": 20,
+      "exactMatches": 20,
+      "tp": 12,
+      "fp": 0,
+      "tn": 8,
+      "fn": 0,
+      "exactAccuracy": 100,
+      "binaryAccuracy": 100,
+      "precision": 100,
+      "recall": 100,
+      "f1Score": 100,
+      "avgLatencyMs": 0
+    },
+    "text": {
+      "total": 89,
+      "exactMatches": 82,
+      "tp": 37,
+      "fp": 0,
+      "tn": 45,
+      "fn": 7,
+      "exactAccuracy": 92.13,
+      "binaryAccuracy": 92.13,
+      "precision": 100,
+      "recall": 84.09,
+      "f1Score": 91.36,
+      "avgLatencyMs": 0
+    }
+  },
+  "falsePositives": [],
+  "falseNegatives": [
+    {
+      "id": "URL_44",
+      "type": "url",
+      "groundTruth": "warning",
+      "predicted": "info",
+      "scenario": "Edge case (Điểm yếu): Tên miền .com lừa đảo tiếng Việt không dấu không chứa từ khóa thương hiệu/tiếng Anh"
+    },
+    {
+      "id": "URL_45",
+      "type": "url",
+      "groundTruth": "warning",
+      "predicted": "info",
+      "scenario": "Edge case (Điểm yếu): Dùng tên viết tắt VCB thay cho Vietcombank trên đuôi .com"
+    },
+    {
+      "id": "EMAIL_30",
+      "type": "email",
+      "groundTruth": "warning",
+      "predicted": "info",
+      "scenario": "Edge case (Điểm yếu BEC): Giả mạo sếp qua Gmail dùng ngữ cảnh thúc ép mà không đòi OTP hay Western Union"
+    },
+    {
+      "id": "TEXT_40",
+      "type": "text",
+      "groundTruth": "warning",
+      "predicted": "info",
+      "scenario": "Edge case (Điểm yếu hack nick): Giả mạo bạn/người quen nhắn chuyển gấp + từ chối gọi nhưng không có từ khóa lừa đảo chuẩn"
+    },
+    {
+      "id": "TEXT_41",
+      "type": "text",
+      "groundTruth": "warning",
+      "predicted": "info",
+      "scenario": "Edge case (Điểm yếu hack nick): Mượn tiền gấp và viện cớ hỏng loa từ chối xác minh giọng nói"
+    },
+    {
+      "id": "TEXT_43",
+      "type": "text",
+      "groundTruth": "warning",
+      "predicted": "info",
+      "scenario": "Edge case: Giả mạo nhà trường đòi chuyển học phí vào tài khoản cá nhân"
+    },
+    {
+      "id": "TEXT_85",
+      "type": "text",
+      "groundTruth": "warning",
+      "predicted": "info",
+      "scenario": "Tình huống nghi ngờ Deepfake video call — cần cảnh giác xác minh qua số điện thoại chính"
+    },
+    {
+      "id": "TEXT_86",
+      "type": "text",
+      "groundTruth": "warning",
+      "predicted": "info",
+      "scenario": "Tình huống mập mờ thiếu nội dung chi tiết — cần cảnh giác xác minh"
+    },
+    {
+      "id": "TEXT_88",
+      "type": "text",
+      "groundTruth": "warning",
+      "predicted": "info",
+      "scenario": "Tin nhắn bị cắt mất đầu đuôi thiếu ngữ cảnh — không thể khẳng định tuyệt đối"
+    },
+    {
+      "id": "TEXT_89",
+      "type": "text",
+      "groundTruth": "warning",
+      "predicted": "info",
+      "scenario": "Tình huống mời chào mập mờ giai đoạn đầu chưa rõ ý đồ — cần cảnh giác"
+    }
+  ],
+  "mismatches": [
+    {
+      "id": "URL_44",
+      "type": "url",
+      "scenario": "Edge case (Điểm yếu): Tên miền .com lừa đảo tiếng Việt không dấu không chứa từ khóa thương hiệu/tiếng Anh",
+      "threatCategory": "Edge Case / Stealth .com",
+      "groundTruth": "warning",
+      "predicted": "info"
+    },
+    {
+      "id": "URL_45",
+      "type": "url",
+      "scenario": "Edge case (Điểm yếu): Dùng tên viết tắt VCB thay cho Vietcombank trên đuôi .com",
+      "threatCategory": "Edge Case / Abbreviated Brand",
+      "groundTruth": "warning",
+      "predicted": "info"
+    },
+    {
+      "id": "EMAIL_30",
+      "type": "email",
+      "scenario": "Edge case (Điểm yếu BEC): Giả mạo sếp qua Gmail dùng ngữ cảnh thúc ép mà không đòi OTP hay Western Union",
+      "threatCategory": "Edge Case / BEC Impersonation",
+      "groundTruth": "warning",
+      "predicted": "info"
+    },
+    {
+      "id": "TEXT_40",
+      "type": "text",
+      "scenario": "Edge case (Điểm yếu hack nick): Giả mạo bạn/người quen nhắn chuyển gấp + từ chối gọi nhưng không có từ khóa lừa đảo chuẩn",
+      "threatCategory": "Edge Case / Hijacked Account",
+      "groundTruth": "warning",
+      "predicted": "info"
+    },
+    {
+      "id": "TEXT_41",
+      "type": "text",
+      "scenario": "Edge case (Điểm yếu hack nick): Mượn tiền gấp và viện cớ hỏng loa từ chối xác minh giọng nói",
+      "threatCategory": "Edge Case / Hijacked Account",
+      "groundTruth": "warning",
+      "predicted": "info"
+    },
+    {
+      "id": "TEXT_43",
+      "type": "text",
+      "scenario": "Edge case: Giả mạo nhà trường đòi chuyển học phí vào tài khoản cá nhân",
+      "threatCategory": "Edge Case / Tuition Scam",
+      "groundTruth": "warning",
+      "predicted": "info"
+    },
+    {
+      "id": "TEXT_85",
+      "type": "text",
+      "scenario": "Tình huống nghi ngờ Deepfake video call — cần cảnh giác xác minh qua số điện thoại chính",
+      "threatCategory": "Deepfake Video Call Risk",
+      "groundTruth": "warning",
+      "predicted": "info"
+    },
+    {
+      "id": "TEXT_86",
+      "type": "text",
+      "scenario": "Tình huống mập mờ thiếu nội dung chi tiết — cần cảnh giác xác minh",
+      "threatCategory": "Ambiguous / Missing Context",
+      "groundTruth": "warning",
+      "predicted": "info"
+    },
+    {
+      "id": "TEXT_88",
+      "type": "text",
+      "scenario": "Tin nhắn bị cắt mất đầu đuôi thiếu ngữ cảnh — không thể khẳng định tuyệt đối",
+      "threatCategory": "Ambiguous / Cropped Context",
+      "groundTruth": "warning",
+      "predicted": "info"
+    },
+    {
+      "id": "TEXT_89",
+      "type": "text",
+      "scenario": "Tình huống mời chào mập mờ giai đoạn đầu chưa rõ ý đồ — cần cảnh giác",
+      "threatCategory": "Ambiguous / Early Stage",
+      "groundTruth": "warning",
+      "predicted": "info"
+    }
+  ],
+  "roadmapResults": [
+    {
+      "ID": "ROADMAP_01",
+      "Mục tiêu khảo sát": "Cyberbullying / Threat",
+      "Nhãn thực tế": "danger",
+      "Heuristic hiện tại": "info"
+    },
+    {
+      "ID": "ROADMAP_02",
+      "Mục tiêu khảo sát": "Cyberbullying / Doxxing",
+      "Nhãn thực tế": "danger",
+      "Heuristic hiện tại": "info"
+    },
+    {
+      "ID": "ROADMAP_03",
+      "Mục tiêu khảo sát": "Healthy Debate",
+      "Nhãn thực tế": "info",
+      "Heuristic hiện tại": "info"
+    },
+    {
+      "ID": "ROADMAP_04",
+      "Mục tiêu khảo sát": "Healthy Debate",
+      "Nhãn thực tế": "info",
+      "Heuristic hiện tại": "info"
+    },
+    {
+      "ID": "ROADMAP_05",
+      "Mục tiêu khảo sát": "Friendly Banter",
+      "Nhãn thực tế": "info",
+      "Heuristic hiện tại": "info"
+    },
+    {
+      "ID": "ROADMAP_06",
+      "Mục tiêu khảo sát": "Friendly Banter",
+      "Nhãn thực tế": "info",
+      "Heuristic hiện tại": "info"
+    }
+  ]
 }

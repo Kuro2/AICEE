@@ -26,6 +26,16 @@ function stripEmoji(text = '') {
   return String(text).replace(EMOJI_REGEX, '').replace(/[^\S\r\n]{2,}/g, ' ').trim();
 }
 
+function extractUsageMetadata(response) {
+  const meta = response && response.usageMetadata;
+  if (!meta) return null;
+  return {
+    promptTokenCount: meta.promptTokenCount || 0,
+    candidatesTokenCount: meta.candidatesTokenCount || 0,
+    totalTokenCount: meta.totalTokenCount || 0
+  };
+}
+
 function toSearchableLower(text = '') {
   return String(text)
     .toLowerCase()
@@ -140,6 +150,14 @@ function analyzeWithHeuristic(message, options = {}) {
   const searchable = toSearchableLower(message);
   const rawLower = String(message || '').toLowerCase().trim();
 
+  // Nếu người dùng đang hỏi cách xử lý / tư vấn bảo mật rõ ràng thì ưu tiên nhánh advice trước
+  const isClearAdviceQuestion =
+    (searchable.includes('lam sao') || searchable.includes('lam the nao') || searchable.includes('phai lam gi') || searchable.includes('huong dan') || searchable.includes('la gi')) &&
+    (searchable.includes('bi lua') || searchable.includes('deepfake') || searchable.includes('2fa') || searchable.includes('phishing') || searchable.includes('bao ve') || searchable.includes('lo bam'));
+  if (isClearAdviceQuestion) {
+    return { type: 'advice', status: 'info', details: {} };
+  }
+
   // 1. Kiểm tra các kịch bản lừa đảo văn bản phổ biến tại Việt Nam (hỗ trợ cả có dấu & không dấu)
   const hasEmergencyScam =
     (searchable.includes('cap cuu') || searchable.includes('chan thuong so nao') || searchable.includes('phau thuat') || searchable.includes('tai nan')) &&
@@ -147,10 +165,10 @@ function analyzeWithHeuristic(message, options = {}) {
 
   const hasLotteryScam =
     (searchable.includes('trung thuong') || searchable.includes('tri an khach hang') || searchable.includes('nhan xe') || searchable.includes('trung giai')) &&
-    (searchable.includes('chuyen khoan') || searchable.includes('phi ho so') || searchable.includes('dong phi') || searchable.includes('nhan qua'));
+    (searchable.includes('chuyen khoan') || searchable.includes('phi ho so') || searchable.includes('dong phi') || searchable.includes('nhan qua') || searchable.includes('phi van chuyen') || searchable.includes('phi hoa don'));
 
   const hasJobScam =
-    (searchable.includes('tuyen cong tac vien') || searchable.includes('cong tac vien') || searchable.includes('viec nhe') || searchable.includes('giat don')) &&
+    (searchable.includes('tuyen cong tac vien') || searchable.includes('cong tac vien') || searchable.includes('tuyen ctv') || /\bctv\b/.test(searchable) || searchable.includes('viec nhe') || searchable.includes('giat don')) &&
     (searchable.includes('hoa hong') || searchable.includes('nhiem vu') || searchable.includes('kiem ') || searchable.includes('tiktok'));
 
   const hasBankOtpScam =
@@ -159,21 +177,25 @@ function analyzeWithHeuristic(message, options = {}) {
 
   const hasPoliceScam =
     (searchable.includes('canh sat giao thong') || searchable.includes('cong an') || searchable.includes('phat nguoi') || searchable.includes('csgt') || searchable.includes('toa an') || searchable.includes('vien kiem sat')) &&
-    (searchable.includes('nop phat') || searchable.includes('tuoc bang') || searchable.includes('tich thu') || searchable.includes('tai khoan bao chung') || searchable.includes('chuyen tien'));
+    (searchable.includes('nop phat') || searchable.includes('tuoc bang') || searchable.includes('tich thu') || searchable.includes('tai khoan bao chung') || searchable.includes('chuyen tien') || searchable.includes('chuyen truoc') || searchable.includes('phi kich hoat') || searchable.includes('lay lai tien'));
 
   const hasVneidScam =
     searchable.includes('vneid') &&
     (searchable.includes('cap nhat') || searchable.includes('kich hoat') || searchable.includes('http') || searchable.includes('file apk') || searchable.includes('.apk'));
 
   const hasAdvanceFeeScam =
-    (searchable.includes('western union') || searchable.includes('qua quoc te') || searchable.includes('hai quan')) &&
-    (searchable.includes('phi') || searchable.includes('chuyen tien') || searchable.includes('thanh toan'));
+    (searchable.includes('western union') || searchable.includes('qua quoc te') || searchable.includes('hai quan') || searchable.includes('lay lai tien bi lua')) &&
+    (searchable.includes('phi') || searchable.includes('chuyen tien') || searchable.includes('chuyen truoc') || searchable.includes('thanh toan'));
 
-  if (hasEmergencyScam || hasLotteryScam || hasJobScam || hasBankOtpScam || hasPoliceScam || hasVneidScam || hasAdvanceFeeScam) {
+  const hasInvestmentScam =
+    (searchable.includes('dau tu') || searchable.includes('chung khoan') || searchable.includes('san')) &&
+    (searchable.includes('cam ket loi nhuan') || searchable.includes('khong bao gio lo') || searchable.includes('30%'));
+
+  if (hasEmergencyScam || hasLotteryScam || hasJobScam || hasBankOtpScam || hasPoliceScam || hasVneidScam || hasAdvanceFeeScam || hasInvestmentScam) {
     return {
       type: 'scam_text',
       status: 'danger',
-      details: { hasEmergencyScam, hasLotteryScam, hasJobScam, hasBankOtpScam, hasPoliceScam, hasVneidScam, hasAdvanceFeeScam }
+      details: { hasEmergencyScam, hasLotteryScam, hasJobScam, hasBankOtpScam, hasPoliceScam, hasVneidScam, hasAdvanceFeeScam, hasInvestmentScam }
     };
   }
 
@@ -352,16 +374,23 @@ function getMockResponse(message) {
   };
 
   const typeResponses = responses[analysis.type];
+  let selected = responses.general.info;
   if (typeResponses) {
-    if (typeResponses[analysis.status]) return typeResponses[analysis.status];
-    if (typeResponses.text) return typeResponses;
+    if (typeResponses[analysis.status]) selected = typeResponses[analysis.status];
+    else if (typeResponses.text) selected = typeResponses;
   }
-  return responses.general.info;
+  return {
+    ...selected,
+    source: 'mock_fallback',
+    modelUsed: 'heuristic',
+    usage: null
+  };
 }
 
 // Gửi tin nhắn tới Gemini AI (Hỗ trợ cấu hình riêng GEMINI_CHAT_MODEL và cơ chế dự phòng)
 async function sendToGemini(message, history = []) {
-  if (!GEMINI_API_KEY) {
+  const apiKey = process.env.GEMINI_API_KEY || GEMINI_API_KEY;
+  if (!apiKey) {
     return getMockResponse(message);
   }
 
@@ -386,7 +415,7 @@ async function sendToGemini(message, history = []) {
 
   for (const modelName of chatModels) {
     try {
-      const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+      const genAI = new GoogleGenerativeAI(apiKey);
       const model = genAI.getGenerativeModel({
         model: modelName,
         systemInstruction: SYSTEM_PROMPT
@@ -400,11 +429,18 @@ async function sendToGemini(message, history = []) {
         }
       });
 
-      const result = await callWithTimeout(chat.sendMessage(cleanMessage), 8000, modelName);
+      const result = await callWithTimeout(chat.sendMessage(cleanMessage), 10000, modelName);
       console.log(`[Gemini Chat] Phản hồi thành công từ model ${modelName}`);
 
       const { text: responseText, status } = extractStatusAndCleanText(result.response.text());
-      return { text: responseText, status, recommendations: [] };
+      return {
+        text: responseText,
+        status,
+        recommendations: [],
+        source: 'gemini',
+        modelUsed: modelName,
+        usage: extractUsageMetadata(result.response)
+      };
     } catch (error) {
       console.warn(`[Gemini Chat] Model ${modelName} gặp sự cố, tự động thử model dự phòng:`, error.message);
       lastError = error;
@@ -412,7 +448,8 @@ async function sendToGemini(message, history = []) {
   }
 
   console.error('Gemini Chat API error trên tất cả các model:', lastError?.message);
-  return getMockResponse(message);
+  const fallback = getMockResponse(message);
+  return { ...fallback, error: lastError?.message || null };
 }
 
 // Phân tích file/hình ảnh kết hợp bộ giải mã QR cục bộ và Gemini Vision
@@ -426,7 +463,10 @@ async function analyzeFile(fileName, fileType, fileContent, userMessage = '') {
       recommendations: [
         'Không bật Macro trong tài liệu Word/Excel nhận từ nguồn lạ',
         'Kiểm tra kỹ nguồn gốc người gửi trước khi tải hoặc mở liên kết bên trong tệp'
-      ]
+      ],
+      source: 'non_image_stub',
+      modelUsed: 'format_check',
+      usage: null
     };
   }
 
@@ -483,12 +523,16 @@ async function analyzeFile(fileName, fileType, fileContent, userMessage = '') {
     return {
       text: reportText,
       status: qrAnalysis.status,
-      recommendations: qrAnalysis.recommendations || []
+      recommendations: qrAnalysis.recommendations || [],
+      source: 'qr_local',
+      modelUsed: 'jsqr',
+      usage: null
     };
   }
 
   // 4. Trường hợp B (Ảnh có QR kèm ngữ cảnh) và Trường hợp C (Ảnh chụp màn hình thường) => Gemini Vision
-  if (GEMINI_API_KEY && imageBuffer) {
+  const apiKey = process.env.GEMINI_API_KEY || GEMINI_API_KEY;
+  if (apiKey && imageBuffer) {
     const visionModels = [
       process.env.GEMINI_VISION_MODEL || 'gemini-flash-lite-latest',
       'gemini-flash-lite-latest',
@@ -498,7 +542,7 @@ async function analyzeFile(fileName, fileType, fileContent, userMessage = '') {
     ].filter((v, i, a) => a.indexOf(v) === i);
 
     try {
-      const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+      const genAI = new GoogleGenerativeAI(apiKey);
       const mime = fileType && fileType.startsWith('image/') ? fileType : 'image/jpeg';
       const imagePart = {
         inlineData: {
@@ -536,6 +580,7 @@ Khuyến nghị xác minh thêm:
 - Nêu 2-3 bước hành động cụ thể, điềm tĩnh để người dùng tự kiểm chứng.`;
 
       let result = null;
+      let usedVisionModel = null;
       let lastVisionErr = null;
       for (const vModel of visionModels) {
         try {
@@ -543,8 +588,9 @@ Khuyến nghị xác minh thêm:
             model: vModel,
             systemInstruction: SYSTEM_PROMPT
           });
-          result = await callWithTimeout(model.generateContent([promptText, imagePart]), 9000, vModel);
+          result = await callWithTimeout(model.generateContent([promptText, imagePart]), 11000, vModel);
           if (result) {
+            usedVisionModel = vModel;
             console.log(`[Gemini Vision] Phân tích thành công từ model ${vModel}`);
             break;
           }
@@ -565,7 +611,10 @@ Khuyến nghị xác minh thêm:
       return {
         text: responseText,
         status: parsed.status,
-        recommendations: []
+        recommendations: [],
+        source: 'gemini_vision',
+        modelUsed: usedVisionModel,
+        usage: extractUsageMetadata(result.response)
       };
     } catch (aiErr) {
       console.error('Lỗi khi gọi Gemini Vision:', aiErr.message);
@@ -573,7 +622,10 @@ Khuyến nghị xác minh thêm:
         return {
           text: `Phát hiện mã QR trong ảnh: \`${qrResult.data}\`\n\n${qrAnalysis.summary}\n\nHệ thống tạm thời chưa kết nối được tới mô hình AI để phân tích ngữ cảnh ảnh xung quanh mã QR.`,
           status: qrAnalysis.status,
-          recommendations: qrAnalysis.recommendations || []
+          recommendations: qrAnalysis.recommendations || [],
+          source: 'qr_local_fallback',
+          modelUsed: 'jsqr',
+          usage: null
         };
       }
     }
@@ -586,7 +638,10 @@ Khuyến nghị xác minh thêm:
     recommendations: [
       'Cẩn trọng nếu ảnh là tin nhắn yêu cầu chuyển khoản, cung cấp OTP hoặc bấm link lạ',
       'Thử sao chép đoạn chữ trong ảnh gửi vào Chatbox để kiểm tra'
-    ]
+    ],
+    source: 'vision_fallback',
+    modelUsed: 'fallback',
+    usage: null
   };
 }
 

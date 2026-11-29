@@ -192,7 +192,7 @@ function analyzeUrl(url, options = {}) {
     );
     if (impersonatedBrand) {
       result.issues.push(`Tên miền chứa từ khóa "${impersonatedBrand.keyword}" nhưng không thuộc tên miền chính thức (${impersonatedBrand.officialDomains.join(', ')})`);
-      result.score -= 45;
+      result.score -= 65;
     }
 
     // 6. Kiểm tra IP thay vì domain
@@ -324,7 +324,12 @@ function analyzeEmail(email, subject = '', body = '', options = {}) {
   }
 
   const sensitiveRequests = ['mật khẩu', 'password', 'otp', 'mã xác nhận', 'số tài khoản', 'thẻ tín dụng', 'credit card', 'cvv'];
-  const hasSensitiveRequest = sensitiveRequests.some(k => fullContent.includes(k));
+  const negatedSensitive =
+    fullContent.includes('không yêu cầu cung cấp otp') ||
+    fullContent.includes('không yêu cầu otp') ||
+    fullContent.includes('không bao giờ yêu cầu') ||
+    fullContent.includes('không hỏi mật khẩu');
+  const hasSensitiveRequest = !negatedSensitive && sensitiveRequests.some(k => fullContent.includes(k));
   if (hasSensitiveRequest) {
     result.issues.push('Nội dung yêu cầu thông tin nhạy cảm (mật khẩu, OTP, thẻ)');
     result.score -= 35;

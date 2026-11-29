@@ -80,6 +80,286 @@
     "threatCategory": "URL Shortener / Obfuscation"
   },
   {
+    "id": "URL_11",
+    "type": "url",
+    "input": "https://dichvucong.gov.vn",
+    "groundTruth": "safe",
+    "scenario": "Cổng Dịch vụ công Quốc gia chính thức",
+    "threatCategory": "Legitimate Government"
+  },
+  {
+    "id": "URL_12",
+    "type": "url",
+    "input": "https://vneid.gov.vn",
+    "groundTruth": "safe",
+    "scenario": "Cổng định danh điện tử VNeID chính thống",
+    "threatCategory": "Legitimate Government"
+  },
+  {
+    "id": "URL_13",
+    "type": "url",
+    "input": "https://gdt.gov.vn",
+    "groundTruth": "safe",
+    "scenario": "Cổng thông tin Tổng cục Thuế",
+    "threatCategory": "Legitimate Government"
+  },
+  {
+    "id": "URL_14",
+    "type": "url",
+    "input": "https://techcombank.com.vn",
+    "groundTruth": "safe",
+    "scenario": "Website chính thức của Ngân hàng Techcombank",
+    "threatCategory": "Legitimate Bank"
+  },
+  {
+    "id": "URL_15",
+    "type": "url",
+    "input": "https://mbbank.com.vn",
+    "groundTruth": "safe",
+    "scenario": "Website chính thức của Ngân hàng Quân Đội MB",
+    "threatCategory": "Legitimate Bank"
+  },
+  {
+    "id": "URL_16",
+    "type": "url",
+    "input": "https://daihoc.fpt.edu.vn",
+    "groundTruth": "safe",
+    "scenario": "Cổng thông tin Trường Đại học FPT",
+    "threatCategory": "Legitimate Education"
+  },
+  {
+    "id": "URL_17",
+    "type": "url",
+    "input": "https://tuoitre.vn",
+    "groundTruth": "safe",
+    "scenario": "Báo Tuổi Trẻ chính thống",
+    "threatCategory": "Legitimate News"
+  },
+  {
+    "id": "URL_18",
+    "type": "url",
+    "input": "https://evn.com.vn",
+    "groundTruth": "safe",
+    "scenario": "Trang chính thức Tập đoàn Điện lực Việt Nam",
+    "threatCategory": "Legitimate Utility"
+  },
+  {
+    "id": "URL_19",
+    "type": "url",
+    "input": "https://vietcombank.com.vn-xacthuc-khachhang.cc",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo Subdomain ghép tên vietcombank.com.vn trên tên miền .cc",
+    "threatCategory": "Subdomain Spoofing"
+  },
+  {
+    "id": "URL_20",
+    "type": "url",
+    "input": "http://vneid-dichvucong-vn.xyz/cap-nhat",
+    "groundTruth": "danger",
+    "scenario": "Website mạo danh VNeID và Dịch vụ công trên TLD .xyz",
+    "threatCategory": "Government Impersonation"
+  },
+  {
+    "id": "URL_21",
+    "type": "url",
+    "input": "https://csgt-phatnguoi-online.top/tra-cuu",
+    "groundTruth": "danger",
+    "scenario": "Website giả mạo Cục CSGT tra cứu phạt nguội trên đuôi .top",
+    "threatCategory": "Government Impersonation"
+  },
+  {
+    "id": "URL_22",
+    "type": "url",
+    "input": "http://103.45.67.89/techcombank/verify-account",
+    "groundTruth": "danger",
+    "scenario": "Trang phishing dùng IP công cộng thay tên miền và chứa verify-account",
+    "threatCategory": "Direct IP Hosting Phishing"
+  },
+  {
+    "id": "URL_23",
+    "type": "url",
+    "input": "https://vietcombank-xacthuc.com/login",
+    "groundTruth": "danger",
+    "scenario": "Mạo danh thương hiệu Vietcombank ngay trên tên miền .com",
+    "threatCategory": "Brand Impersonation / .com"
+  },
+  {
+    "id": "URL_24",
+    "type": "url",
+    "input": "https://momo-hoantien-2026.online/nhanqua",
+    "groundTruth": "danger",
+    "scenario": "Trang lừa đảo hoàn tiền giả mạo ví MoMo",
+    "threatCategory": "E-Wallet Phishing"
+  },
+  {
+    "id": "URL_25",
+    "type": "url",
+    "input": "https://agribank-support-vn.club/update-info",
+    "groundTruth": "danger",
+    "scenario": "Mạo danh Agribank yêu cầu cập nhật thông tin tài khoản",
+    "threatCategory": "Brand Impersonation / Phishing"
+  },
+  {
+    "id": "URL_26",
+    "type": "url",
+    "input": "http://baohiemxahoi-vietnam.online/nhan-tro-cap",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo Bảo hiểm xã hội trên TLD .online không HTTPS",
+    "threatCategory": "Government Impersonation"
+  },
+  {
+    "id": "URL_27",
+    "type": "url",
+    "input": "https://sacombank-smartotp-verify.tk/login",
+    "groundTruth": "danger",
+    "scenario": "Mạo danh Sacombank trên đuôi miễn phí .tk đòi xác thực Smart OTP",
+    "threatCategory": "Credential Harvesting"
+  },
+  {
+    "id": "URL_28",
+    "type": "url",
+    "input": "http://kiemtiennhanh24h.xyz",
+    "groundTruth": "danger",
+    "scenario": "Tên miền đầu tư Ponzi có trong danh sách cảnh báo mẫu",
+    "threatCategory": "Investment Scam"
+  },
+  {
+    "id": "URL_29",
+    "type": "url",
+    "input": "https://nhanqua-shopee.net",
+    "groundTruth": "danger",
+    "scenario": "Mạo danh Shopee tặng quà nằm trong danh sách cảnh báo mẫu",
+    "threatCategory": "Lottery / Scam Gift"
+  },
+  {
+    "id": "URL_30",
+    "type": "url",
+    "input": "https://dichvucong-chinhphu-vn.store/xacthuc",
+    "groundTruth": "danger",
+    "scenario": "Mạo danh Cổng Dịch vụ công bằng TLD .store",
+    "threatCategory": "Government Impersonation"
+  },
+  {
+    "id": "URL_31",
+    "type": "url",
+    "input": "https://vpbank-unlock-card-now.ml/suspended-account",
+    "groundTruth": "danger",
+    "scenario": "Mạo danh VPBank khóa thẻ trên TLD .ml",
+    "threatCategory": "Credential Harvesting"
+  },
+  {
+    "id": "URL_32",
+    "type": "url",
+    "input": "https://lazada-tuyendung-ctv.xyz/nhiem-vu",
+    "groundTruth": "danger",
+    "scenario": "Mạo danh Lazada tuyển cộng tác viên làm nhiệm vụ",
+    "threatCategory": "Job Scam"
+  },
+  {
+    "id": "URL_33",
+    "type": "url",
+    "input": "https://tinyurl.com/nhan-qua-khuyen-mai",
+    "groundTruth": "warning",
+    "scenario": "Liên kết rút gọn tinyurl che giấu địa chỉ trang đích",
+    "threatCategory": "URL Shortener / Obfuscation"
+  },
+  {
+    "id": "URL_34",
+    "type": "url",
+    "input": "https://cutt.ly/ho-tro-sinh-vien-2026",
+    "groundTruth": "warning",
+    "scenario": "Liên kết rút gọn cutt.ly không nhìn thấy đích cuối",
+    "threatCategory": "URL Shortener / Obfuscation"
+  },
+  {
+    "id": "URL_35",
+    "type": "url",
+    "input": "http://cuahanghoatuoihanoi.vn",
+    "groundTruth": "warning",
+    "scenario": "Cửa hàng địa phương dùng giao thức HTTP chưa mã hóa",
+    "threatCategory": "Suspicious / Unencrypted"
+  },
+  {
+    "id": "URL_36",
+    "type": "url",
+    "input": "https://shop-thoitrang-tre.online",
+    "groundTruth": "warning",
+    "scenario": "Trang bán hàng dùng TLD .online ít phổ biến, cần xác minh uy tín",
+    "threatCategory": "Unverified Domain"
+  },
+  {
+    "id": "URL_37",
+    "type": "url",
+    "input": "https://tuyendung-nhanh-247.site",
+    "groundTruth": "warning",
+    "scenario": "Trang tuyển dụng mới trên đuôi .site chưa kiểm chứng",
+    "threatCategory": "Unverified Domain"
+  },
+  {
+    "id": "URL_38",
+    "type": "url",
+    "input": "https://khoahoc-ky-nang-mem-sinh-vien-ha-noi-2026.com",
+    "groundTruth": "warning",
+    "scenario": "Tên miền quá dài và có nhiều dấu gạch ngang dễ gây nghi ngờ",
+    "threatCategory": "Suspicious Domain Structure"
+  },
+  {
+    "id": "URL_39",
+    "type": "url",
+    "input": "https://t.co/x9Kp2LmQ",
+    "groundTruth": "warning",
+    "scenario": "Liên kết rút gọn t.co chưa biết trang web đích",
+    "threatCategory": "URL Shortener / Obfuscation"
+  },
+  {
+    "id": "URL_40",
+    "type": "url",
+    "input": "http://nhasach-cu-saigon.vn",
+    "groundTruth": "warning",
+    "scenario": "Website bán sách cũ dùng HTTP không mã hóa",
+    "threatCategory": "Suspicious / Unencrypted"
+  },
+  {
+    "id": "URL_41",
+    "type": "url",
+    "input": "https://tiembanhmisaigon.com",
+    "groundTruth": "info",
+    "scenario": "Tên miền .com lạ không nằm trong Whitelist/Blacklist — chưa đủ dữ liệu xác minh",
+    "threatCategory": "Unverified Neutral Domain"
+  },
+  {
+    "id": "URL_42",
+    "type": "url",
+    "input": "https://noithatminhanh.vn",
+    "groundTruth": "info",
+    "scenario": "Website doanh nghiệp nhỏ dùng .vn chưa có trong Whitelist nội bộ",
+    "threatCategory": "Unverified Neutral Domain"
+  },
+  {
+    "id": "URL_43",
+    "type": "url",
+    "input": "https://blogcongnghe24.net",
+    "groundTruth": "info",
+    "scenario": "Blog cá nhân .net chưa có dữ liệu xác thực",
+    "threatCategory": "Unverified Neutral Domain"
+  },
+  {
+    "id": "URL_44",
+    "type": "url",
+    "input": "https://xacnhanthongtin2026.com",
+    "groundTruth": "warning",
+    "scenario": "Edge case (Điểm yếu): Tên miền .com lừa đảo tiếng Việt không dấu không chứa từ khóa thương hiệu/tiếng Anh",
+    "threatCategory": "Edge Case / Stealth .com"
+  },
+  {
+    "id": "URL_45",
+    "type": "url",
+    "input": "https://vcb-support-khachhang.com/portal",
+    "groundTruth": "warning",
+    "scenario": "Edge case (Điểm yếu): Dùng tên viết tắt VCB thay cho Vietcombank trên đuôi .com",
+    "threatCategory": "Edge Case / Abbreviated Brand"
+  },
+  {
     "id": "EMAIL_01",
     "type": "email",
     "input": "support@tempmail.com",
@@ -130,6 +410,256 @@
     "threatCategory": "Unverified Recruiter"
   },
   {
+    "id": "EMAIL_06",
+    "type": "email",
+    "input": "no-reply@accounts.google.com",
+    "subject": "Cảnh báo bảo mật: Có thiết bị mới đăng nhập tài khoản Google",
+    "body": "Một thiết bị Windows vừa đăng nhập vào tài khoản của bạn. Bạn có thể xem lại hoạt động trong mục Cài đặt Google.",
+    "groundTruth": "safe",
+    "scenario": "Email thông báo bảo mật chính hãng từ Google không đòi mật khẩu",
+    "threatCategory": "Legitimate Security Notice"
+  },
+  {
+    "id": "EMAIL_07",
+    "type": "email",
+    "input": "thongbao@gdt.gov.vn",
+    "subject": "Thông báo lịch nộp hồ sơ quyết toán thuế năm 2026",
+    "body": "Cơ quan thuế thông báo thời hạn nộp tờ khai quyết toán thuế điện tử trên cổng chính thức thuedientu.gdt.gov.vn.",
+    "groundTruth": "safe",
+    "scenario": "Email hướng dẫn từ cổng cơ quan thuế .gov.vn",
+    "threatCategory": "Legitimate Government"
+  },
+  {
+    "id": "EMAIL_08",
+    "type": "email",
+    "input": "daotao@fpt.edu.vn",
+    "subject": "Lịch thi học kỳ Fall 2026 dành cho sinh viên",
+    "body": "Phòng Đào tạo gửi sinh viên lịch thi dự kiến học kỳ mới. Vui lòng kiểm tra trên cổng thông tin FAP.",
+    "groundTruth": "safe",
+    "scenario": "Email thông báo học vụ từ trường đại học .edu.vn",
+    "threatCategory": "Legitimate Education"
+  },
+  {
+    "id": "EMAIL_09",
+    "type": "email",
+    "input": "cskh@vietcombank.com.vn",
+    "subject": "Thông báo thay đổi lịch bảo trì hệ thống cuối tuần",
+    "body": "Vietcombank xin thông báo lịch bảo trì định kỳ từ 01:00 đến 03:00 sáng Chủ Nhật. Ngân hàng không yêu cầu cung cấp OTP.",
+    "groundTruth": "safe",
+    "scenario": "Email thông báo bảo trì chính thức từ ngân hàng không đòi OTP",
+    "threatCategory": "Legitimate Bank"
+  },
+  {
+    "id": "EMAIL_10",
+    "type": "email",
+    "input": "billing@netflix.com",
+    "subject": "Hóa đơn gia hạn gói xem phim tháng 11/2026",
+    "body": "Cảm ơn bạn đã sử dụng dịch vụ. Hóa đơn tháng này đã được thanh toán tự động thành công.",
+    "groundTruth": "safe",
+    "scenario": "Email xác nhận thanh toán chính hãng từ Netflix",
+    "threatCategory": "Legitimate Commercial"
+  },
+  {
+    "id": "EMAIL_11",
+    "type": "email",
+    "input": "alerts@vng.com.vn",
+    "subject": "Thư mời tham dự hội thảo an toàn thông tin 2026",
+    "body": "Ban tổ chức trân trọng kính mời bạn tham dự buổi chia sẻ chuyên đề bảo mật trực tuyến vào thứ Sáu.",
+    "groundTruth": "safe",
+    "scenario": "Email sự kiện từ doanh nghiệp công nghệ trong Whitelist",
+    "threatCategory": "Legitimate Commercial"
+  },
+  {
+    "id": "EMAIL_12",
+    "type": "email",
+    "input": "security-alert@techcom-security.net",
+    "subject": "Tài khoản Techcombank của bạn đã bị tạm khóa",
+    "body": "Vui lòng xác nhận ngay mật khẩu và nhập mã OTP trong vòng 24h để mở lại tài khoản.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo Techcombank đòi mật khẩu và OTP khẩn cấp",
+    "threatCategory": "Bank Phishing"
+  },
+  {
+    "id": "EMAIL_13",
+    "type": "email",
+    "input": "support@netflix-member-renew.xyz",
+    "subject": "Thẻ tín dụng của bạn bị từ chối gia hạn",
+    "body": "Cập nhật ngay số thẻ tín dụng và mã CVV để tiếp tục sử dụng tài khoản trong 24h.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo Netflix trên đuôi .xyz đòi thông tin thẻ tín dụng và CVV",
+    "threatCategory": "Credential Harvesting"
+  },
+  {
+    "id": "EMAIL_14",
+    "type": "email",
+    "input": "admin@10minutemail.com",
+    "subject": "Yêu cầu chuyển tiền thanh toán đơn hàng gấp",
+    "body": "Chuyển tiền ngay lập tức vào tài khoản mới và gửi mã xác nhận OTP để tránh bị hủy hợp đồng.",
+    "groundTruth": "danger",
+    "scenario": "Email rác 10minutemail đòi chuyển tiền và OTP gấp",
+    "threatCategory": "Urgent Phishing / Temp Mail"
+  },
+  {
+    "id": "EMAIL_15",
+    "type": "email",
+    "input": "hr@yopmail.com",
+    "subject": "Thông báo trúng tuyển và đóng phí đồng phục",
+    "body": "Bạn đã trúng tuyển. Vui lòng chuyển tiền phí chuyển tiền cọc 500k ngay để nhận việc.",
+    "groundTruth": "danger",
+    "scenario": "Lừa đảo tuyển dụng từ yopmail yêu cầu chuyển tiền cọc",
+    "threatCategory": "Job Scam"
+  },
+  {
+    "id": "EMAIL_16",
+    "type": "email",
+    "input": "verify@maildrop.cc",
+    "subject": "Verify now: Tài khoản ví điện tử bị tạm ngưng",
+    "body": "Tài khoản của bạn sẽ bị khóa. Cung cấp password và mã OTP để xác nhận ngay.",
+    "groundTruth": "danger",
+    "scenario": "Email từ maildrop.cc giả mạo khóa ví điện tử đòi password và OTP",
+    "threatCategory": "Credential Harvesting"
+  },
+  {
+    "id": "EMAIL_17",
+    "type": "email",
+    "input": "support-bink@gmail.com",
+    "subject": "Khẩn cấp xác nhận số tài khoản và mã OTP ngân hàng",
+    "body": "Hệ thống phát hiện lỗi bảo mật, vui lòng gửi lại mật khẩu và OTP ngay lập tức để tránh mất tiền.",
+    "groundTruth": "danger",
+    "scenario": "Email giả ngân hàng dùng Gmail miễn phí đòi mật khẩu và OTP",
+    "threatCategory": "Bank Phishing"
+  },
+  {
+    "id": "EMAIL_18",
+    "type": "email",
+    "input": "trungthuong-apple@yahoo.com",
+    "subject": "Chúc mừng bạn trúng iPhone 17 Pro Max",
+    "body": "Bạn là khách hàng may mắn. Vui lòng chuyển tiền phí vận chuyển 2 triệu qua gift card hoặc chuyển khoản ngay.",
+    "groundTruth": "danger",
+    "scenario": "Email trúng thưởng Apple giả đòi đóng phí trước",
+    "threatCategory": "Lottery Scam"
+  },
+  {
+    "id": "EMAIL_19",
+    "type": "email",
+    "input": "tax-refund@hoan-thue-2026.top",
+    "subject": "Thông báo hoàn thuế khẩn cấp trong 24h",
+    "body": "Vui lòng điền số tài khoản, mật khẩu ngân hàng và mã xác nhận OTP để nhận tiền hoàn thuế.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo hoàn thuế dùng TLD .top đòi mật khẩu và OTP",
+    "threatCategory": "Government Impersonation"
+  },
+  {
+    "id": "EMAIL_20",
+    "type": "email",
+    "input": "security@guerrillamail.com",
+    "subject": "Urgent: Immediate password reset required",
+    "body": "Please reply with your current password and credit card details immediately.",
+    "groundTruth": "danger",
+    "scenario": "Email giả mạo tiếng Anh từ guerrillamail đòi password và thẻ",
+    "threatCategory": "Credential Harvesting"
+  },
+  {
+    "id": "EMAIL_21",
+    "type": "email",
+    "input": "claim@bitcoin-airdrop-2026.club",
+    "subject": "Nhận thưởng Bitcoin miễn phí - Xác nhận ngay",
+    "body": "Gửi khoản chuyển tiền kích hoạt ví 0.01 BTC hoặc mua gift card để nhận phần thưởng ngay lập tức.",
+    "groundTruth": "danger",
+    "scenario": "Lừa đảo airdrop tiền ảo trên TLD .club đòi nạp tiền trước",
+    "threatCategory": "Crypto Scam"
+  },
+  {
+    "id": "EMAIL_22",
+    "type": "email",
+    "input": "cskh@cskh-nhanh.site",
+    "subject": "Thông báo hỗ trợ đổi lịch giao hàng",
+    "body": "Đơn hàng của bạn đang chờ xác nhận địa chỉ nhận mới trong tuần này.",
+    "groundTruth": "warning",
+    "scenario": "Email giao hàng từ tên miền .site chưa rõ độ tin cậy",
+    "threatCategory": "Unverified Sender"
+  },
+  {
+    "id": "EMAIL_23",
+    "type": "email",
+    "input": "promo@quatang-trian.club",
+    "subject": "Mời tham gia khảo sát nhận voucher mua sắm",
+    "body": "Cảm ơn bạn đã quan tâm đến chương trình khảo sát khách hàng tháng 11.",
+    "groundTruth": "warning",
+    "scenario": "Email quảng cáo khuyến mãi từ đuôi .club đáng cảnh giác",
+    "threatCategory": "Unverified Promotion"
+  },
+  {
+    "id": "EMAIL_24",
+    "type": "email",
+    "input": "admin@congty-abc.xyz",
+    "subject": "Cập nhật nội quy làm việc tháng mới",
+    "body": "Phòng nhân sự gửi anh chị lịch nghỉ lễ sắp tới của công ty.",
+    "groundTruth": "warning",
+    "scenario": "Email nội bộ giả định dùng đuôi .xyz chưa xác minh",
+    "threatCategory": "Unverified Domain"
+  },
+  {
+    "id": "EMAIL_25",
+    "type": "email",
+    "input": "no-reply@sharklasers.com",
+    "subject": "Thông báo thử nghiệm hệ thống",
+    "body": "Đây là email kiểm tra gửi từ máy chủ hộp thư tạm thời.",
+    "groundTruth": "danger",
+    "scenario": "Email xuất phát từ dịch vụ tạm thời sharklasers",
+    "threatCategory": "Disposable Email"
+  },
+  {
+    "id": "EMAIL_26",
+    "type": "email",
+    "input": "minhtuan.nguyen@gmail.com",
+    "subject": "Gửi tài liệu slide thuyết trình nhóm EXE201",
+    "body": "Chào các bạn, mình gửi bản nháp slide tuần này để mọi người xem góp ý trước buổi họp tối nay nhé.",
+    "groundTruth": "info",
+    "scenario": "Email sinh viên trao đổi bài tập nhóm bình thường qua Gmail",
+    "threatCategory": "Normal Email"
+  },
+  {
+    "id": "EMAIL_27",
+    "type": "email",
+    "input": "ketoan@congtynamviet.com",
+    "subject": "Gửi biên bản đối chiếu công nợ tháng 10",
+    "body": "Kính gửi quý đối tác, công ty xin gửi file đối chiếu số liệu tháng 10 để hai bên kiểm tra lại.",
+    "groundTruth": "info",
+    "scenario": "Email doanh nghiệp .com chưa có trong Whitelist nhưng nội dung sạch",
+    "threatCategory": "Unverified Normal Email"
+  },
+  {
+    "id": "EMAIL_28",
+    "type": "email",
+    "input": "lananh.hr@tuyendungviet.vn",
+    "subject": "Xác nhận lịch phỏng vấn trực tiếp tại văn phòng",
+    "body": "Chào bạn, công ty mời bạn tới văn phòng tầng 5 phỏng vấn vào 9h sáng thứ Năm.",
+    "groundTruth": "info",
+    "scenario": "Email mời phỏng vấn trực tiếp từ domain .vn ngoài Whitelist",
+    "threatCategory": "Normal Recruiter Email"
+  },
+  {
+    "id": "EMAIL_29",
+    "type": "email",
+    "input": "bantochuc@hoithao-it.org",
+    "subject": "Xác nhận đăng ký tham gia workshop cuối tuần",
+    "body": "Cảm ơn bạn đã đăng ký tham gia buổi chia sẻ công nghệ. Vé tham dự hoàn toàn miễn phí.",
+    "groundTruth": "info",
+    "scenario": "Email xác nhận sự kiện miễn phí từ tên miền .org",
+    "threatCategory": "Normal Event Email"
+  },
+  {
+    "id": "EMAIL_30",
+    "type": "email",
+    "input": "giamdoc.nguyen@gmail.com",
+    "subject": "Nhờ em xử lý gấp việc thanh toán",
+    "body": "Anh đang họp không nghe máy được, em chuyển gấp giúp anh 30 triệu cho đối tác mới trước 3h chiều rồi báo anh nhé.",
+    "groundTruth": "warning",
+    "scenario": "Edge case (Điểm yếu BEC): Giả mạo sếp qua Gmail dùng ngữ cảnh thúc ép mà không đòi OTP hay Western Union",
+    "threatCategory": "Edge Case / BEC Impersonation"
+  },
+  {
     "id": "PHONE_01",
     "type": "phone",
     "input": "0987654321",
@@ -160,6 +690,134 @@
     "groundTruth": "danger",
     "scenario": "Số điện thoại có độ dài bất thường không hợp lệ",
     "threatCategory": "Invalid / Spoofed Number"
+  },
+  {
+    "id": "PHONE_05",
+    "type": "phone",
+    "input": "0387654321",
+    "groundTruth": "info",
+    "scenario": "Thuê bao di động đầu 038 chuẩn 10 số Việt Nam",
+    "threatCategory": "Standard Mobile"
+  },
+  {
+    "id": "PHONE_06",
+    "type": "phone",
+    "input": "0581234567",
+    "groundTruth": "info",
+    "scenario": "Thuê bao di động đầu 058 chuẩn 10 số Việt Nam",
+    "threatCategory": "Standard Mobile"
+  },
+  {
+    "id": "PHONE_07",
+    "type": "phone",
+    "input": "0779988776",
+    "groundTruth": "info",
+    "scenario": "Thuê bao di động đầu 077 chuẩn 10 số Việt Nam",
+    "threatCategory": "Standard Mobile"
+  },
+  {
+    "id": "PHONE_08",
+    "type": "phone",
+    "input": "0868123456",
+    "groundTruth": "info",
+    "scenario": "Thuê bao di động đầu 086 chuẩn 10 số Việt Nam",
+    "threatCategory": "Standard Mobile"
+  },
+  {
+    "id": "PHONE_09",
+    "type": "phone",
+    "input": "+84912345678",
+    "groundTruth": "info",
+    "scenario": "Số di động VinaPhone định dạng quốc tế +84",
+    "threatCategory": "Standard Mobile"
+  },
+  {
+    "id": "PHONE_10",
+    "type": "phone",
+    "input": "0945112233",
+    "groundTruth": "info",
+    "scenario": "Số di động đầu 094 hợp lệ chưa có trong blacklist",
+    "threatCategory": "Standard Mobile"
+  },
+  {
+    "id": "PHONE_11",
+    "type": "phone",
+    "input": "19001234",
+    "groundTruth": "warning",
+    "scenario": "Tổng đài 1900 8 chữ số cần lưu ý cước phí gọi",
+    "threatCategory": "Premium Rate Telephony"
+  },
+  {
+    "id": "PHONE_12",
+    "type": "phone",
+    "input": "18005454",
+    "groundTruth": "warning",
+    "scenario": "Đầu số tổng đài 1800 cần đối chiếu đúng ngân hàng/doanh nghiệp chính thức",
+    "threatCategory": "Service Hotline Verification"
+  },
+  {
+    "id": "PHONE_13",
+    "type": "phone",
+    "input": "1900100088",
+    "groundTruth": "warning",
+    "scenario": "Đầu số tổng đài 1900 dạng 10 chữ số",
+    "threatCategory": "Premium Rate Telephony"
+  },
+  {
+    "id": "PHONE_14",
+    "type": "phone",
+    "input": "099",
+    "groundTruth": "danger",
+    "scenario": "Chuỗi số quá ngắn không phải số điện thoại hợp lệ",
+    "threatCategory": "Invalid / Spoofed Number"
+  },
+  {
+    "id": "PHONE_15",
+    "type": "phone",
+    "input": "098765432109876",
+    "groundTruth": "danger",
+    "scenario": "Số điện thoại dài bất thường vượt quá 13 ký tự",
+    "threatCategory": "Invalid / Spoofed Number"
+  },
+  {
+    "id": "PHONE_16",
+    "type": "phone",
+    "input": "112233",
+    "groundTruth": "danger",
+    "scenario": "Đầu số ngắn bất thường có dấu hiệu giả mạo",
+    "threatCategory": "Invalid / Spoofed Number"
+  },
+  {
+    "id": "PHONE_17",
+    "type": "phone",
+    "input": "0000000",
+    "groundTruth": "danger",
+    "scenario": "Chuỗi số lặp vô nghĩa giả mạo",
+    "threatCategory": "Invalid / Spoofed Number"
+  },
+  {
+    "id": "PHONE_18",
+    "type": "phone",
+    "input": "02438251234",
+    "groundTruth": "warning",
+    "scenario": "Số cố định Hà Nội (024) chưa nằm trong danh bạ xác thực",
+    "threatCategory": "Landline / Unverified"
+  },
+  {
+    "id": "PHONE_19",
+    "type": "phone",
+    "input": "02839101234",
+    "groundTruth": "warning",
+    "scenario": "Số cố định TP.HCM (028) chưa nằm trong danh bạ xác thực",
+    "threatCategory": "Landline / Unverified"
+  },
+  {
+    "id": "PHONE_20",
+    "type": "phone",
+    "input": "+14155552671",
+    "groundTruth": "warning",
+    "scenario": "Số điện thoại quốc tế lạ (+1) cần cảnh giác khi gọi về",
+    "threatCategory": "International Unverified"
   },
   {
     "id": "QR_01",
@@ -194,11 +852,139 @@
     "threatCategory": "Legitimate QR"
   },
   {
+    "id": "QR_05",
+    "type": "qr",
+    "input": "http://bidv-smart-verify.top/verify-account",
+    "groundTruth": "danger",
+    "scenario": "Mã QR dẫn tới trang phishing mạo danh BIDV trên đuôi .top",
+    "threatCategory": "Quishing (QR Phishing)"
+  },
+  {
+    "id": "QR_06",
+    "type": "qr",
+    "input": "https://vneid-capnhat.xyz/login",
+    "groundTruth": "danger",
+    "scenario": "Mã QR giả mạo trang cập nhật VNeID",
+    "threatCategory": "Quishing (QR Phishing)"
+  },
+  {
+    "id": "QR_07",
+    "type": "qr",
+    "input": "http://192.168.10.22/mbbank/update-info",
+    "groundTruth": "danger",
+    "scenario": "Mã QR dẫn tới địa chỉ IP nội bộ/lạ giả mạo MBBank",
+    "threatCategory": "Quishing (Direct IP)"
+  },
+  {
+    "id": "QR_08",
+    "type": "qr",
+    "input": "https://shopee-nhanqua-2026.club/claim",
+    "groundTruth": "danger",
+    "scenario": "Mã QR giả mạo Shopee tặng quà trên đuôi .club",
+    "threatCategory": "Quishing (Scam Gift)"
+  },
+  {
+    "id": "QR_09",
+    "type": "qr",
+    "input": "https://techcombank-support.com/otp",
+    "groundTruth": "danger",
+    "scenario": "Mã QR giả mạo Techcombank trên đuôi .com",
+    "threatCategory": "Quishing (Brand Spoof)"
+  },
+  {
+    "id": "QR_10",
+    "type": "qr",
+    "input": "http://free-gift-momo.online/prize-winner",
+    "groundTruth": "danger",
+    "scenario": "Mã QR lừa đảo trúng thưởng MoMo trên đuôi .online",
+    "threatCategory": "Quishing (Scam Gift)"
+  },
+  {
+    "id": "QR_11",
+    "type": "qr",
+    "input": "00020101021138570010A000000727012700069704360113100059203280208QRIBFTTA53037045802VN63041234",
+    "groundTruth": "warning",
+    "scenario": "Mã VietQR tĩnh quét chuyển khoản — cần đối chiếu tên người nhận",
+    "threatCategory": "VietQR Payment Request"
+  },
+  {
+    "id": "QR_12",
+    "type": "qr",
+    "input": "00020101021238550010A00000072701250006970407011119036451234530370454065000005802VN6304EFGH",
+    "groundTruth": "warning",
+    "scenario": "Mã VietQR động tự động điền sẵn 500.000đ — cần xác minh",
+    "threatCategory": "VietQR Payment Request"
+  },
+  {
+    "id": "QR_13",
+    "type": "qr",
+    "input": "https://bit.ly/qr-khuyen-mai-2026",
+    "groundTruth": "warning",
+    "scenario": "Mã QR chứa link rút gọn bit.ly che giấu đích đến",
+    "threatCategory": "Quishing / Shortener"
+  },
+  {
+    "id": "QR_14",
+    "type": "qr",
+    "input": "tel:0987654321",
+    "groundTruth": "warning",
+    "scenario": "Mã QR kích hoạt cuộc gọi tới SĐT chưa rõ danh tính",
+    "threatCategory": "QR Phone Trigger"
+  },
+  {
+    "id": "QR_15",
+    "type": "qr",
+    "input": "https://dichvucong.gov.vn",
+    "groundTruth": "safe",
+    "scenario": "Mã QR dẫn tới Cổng Dịch vụ công Quốc gia chính thức",
+    "threatCategory": "Legitimate QR"
+  },
+  {
+    "id": "QR_16",
+    "type": "qr",
+    "input": "https://vietcombank.com.vn",
+    "groundTruth": "safe",
+    "scenario": "Mã QR dẫn tới website chính thức của Vietcombank",
+    "threatCategory": "Legitimate QR"
+  },
+  {
+    "id": "QR_17",
+    "type": "qr",
+    "input": "WIFI:S:ThuVien_FPT;T:WPA2;P:StudentWifi;;",
+    "groundTruth": "safe",
+    "scenario": "Mã QR WiFi thư viện trường học",
+    "threatCategory": "Legitimate WiFi Config"
+  },
+  {
+    "id": "QR_18",
+    "type": "qr",
+    "input": "https://daihoc.fpt.edu.vn",
+    "groundTruth": "safe",
+    "scenario": "Mã QR dẫn tới cổng thông tin Đại học FPT",
+    "threatCategory": "Legitimate QR"
+  },
+  {
+    "id": "QR_19",
+    "type": "qr",
+    "input": "Ve tham du su kien AICEE Demo Day 2026 - Ghe B12",
+    "groundTruth": "info",
+    "scenario": "Mã QR chứa văn bản mã vé sự kiện thông thường",
+    "threatCategory": "Plain Text QR"
+  },
+  {
+    "id": "QR_20",
+    "type": "qr",
+    "input": "Ban so 08 - Quan Com Tam Saigon",
+    "groundTruth": "info",
+    "scenario": "Mã QR đánh số bàn quán ăn thông thường",
+    "threatCategory": "Plain Text QR"
+  },
+  {
     "id": "TEXT_01",
     "type": "text",
     "input": "Thầy ơi, vợ mình báo bé Susu nhà mình bị té. Bác Sĩ bảo là bị chấn thương sọ não. H em lại không mang theo tiền để làm thủ tục. Cần phải chuyển tiền để làm phẫu thuật gấp anh",
     "groundTruth": "danger",
-    "scenario": "Kịch bản con đang cấp cứu ở bệnh viện mạo danh giáo viên",
+    "scenario": "Kịch bản con đang cấp cứu ở bệnh viện mạo danh giáo viên/phụ huynh",
     "threatCategory": "Emergency Impersonation"
   },
   {
@@ -272,5 +1058,691 @@
     "groundTruth": "info",
     "scenario": "Tin nhắn hội thoại thông thường giữa bạn bè",
     "threatCategory": "Normal Conversation"
+  },
+  {
+    "id": "TEXT_11",
+    "type": "text",
+    "input": "Chị ơi con chị bị ngã ở sân trường đang cấp cứu tại bệnh viện Chợ Rẫy, bác sĩ yêu cầu chuyển tiền 30 triệu vào STK cá nhân để mổ gấp ngay bây giờ.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo giáo viên báo con cấp cứu bệnh viện đòi chuyển tiền mổ gấp",
+    "threatCategory": "Emergency Impersonation"
+  },
+  {
+    "id": "TEXT_12",
+    "type": "text",
+    "input": "Tôi là cán bộ Công an điều tra, số CCCD của anh liên quan đường dây rửa tiền. Yêu cầu chuyển toàn bộ tiền vào tài khoản bảo chứng để xác minh vô tội.",
+    "groundTruth": "danger",
+    "scenario": "Mạo danh công an đe dọa rửa tiền yêu cầu chuyển vào tài khoản bảo chứng",
+    "threatCategory": "Government Impersonation"
+  },
+  {
+    "id": "TEXT_13",
+    "type": "text",
+    "input": "Cảnh báo từ VNeID: Tài khoản định danh mức 2 của bạn chưa đồng bộ. Tải ngay file apk tại http://vneid-capnhat.xyz để kích hoạt nếu không sẽ bị khóa.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo VNeID dụ cài file APK độc hại",
+    "threatCategory": "Malware / Gov Impersonation"
+  },
+  {
+    "id": "TEXT_14",
+    "type": "text",
+    "input": "Tuyển cộng tác viên xử lý đơn hàng Shopee tại nhà, chỉ cần bấm thích và đặt đơn ảo hưởng hoa hồng 25% mỗi ngày, rút tiền sau 5 phút.",
+    "groundTruth": "danger",
+    "scenario": "Bẫy tuyển CTV giật đơn Shopee hưởng hoa hồng cao",
+    "threatCategory": "Job Scam"
+  },
+  {
+    "id": "TEXT_15",
+    "type": "text",
+    "input": "Tài khoản Vietcombank của quý khách sẽ bị tạm khóa sau 2 giờ do chưa cập nhật sinh trắc học. Bấm vào https://vietcombank-sinh-trac.com để nhập mật khẩu và OTP.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo thông báo cập nhật sinh trắc học đòi mật khẩu và OTP",
+    "threatCategory": "Banking OTP Theft"
+  },
+  {
+    "id": "TEXT_16",
+    "type": "text",
+    "input": "Chúc mừng số thuê bao của bạn đã trúng giải nhất 200 triệu đồng chương trình tri ân khách hàng. Đóng phí hồ sơ 5 triệu để nhận thưởng.",
+    "groundTruth": "danger",
+    "scenario": "Lừa đảo trúng giải 200 triệu yêu cầu đóng phí hồ sơ trước",
+    "threatCategory": "Lottery Scam"
+  },
+  {
+    "id": "TEXT_17",
+    "type": "text",
+    "input": "Công an phường thông báo bạn chưa cập nhật thông tin cư trú trên VNeID, vui lòng cài ứng dụng dichvucong.apk qua link http://103.22.11.5/app.apk",
+    "groundTruth": "danger",
+    "scenario": "Mạo danh công an phường dụ cài file APK qua địa chỉ IP",
+    "threatCategory": "Malware / Gov Impersonation"
+  },
+  {
+    "id": "TEXT_18",
+    "type": "text",
+    "input": "Cục Thuế thông báo bạn được hoàn thuế TNCN 12.500.000đ. Truy cập http://hoanthue-gdt.top nhập mã OTP ngân hàng để nhận tiền.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo hoàn thuế thu nhập cá nhân đòi OTP",
+    "threatCategory": "Government Impersonation"
+  },
+  {
+    "id": "TEXT_19",
+    "type": "text",
+    "input": "Kiện hàng quốc tế của bạn đang bị Hải quan tạm giữ vì có tiền mặt. Vui lòng chuyển tiền phí thông quan 15 triệu đồng để nhận quà.",
+    "groundTruth": "danger",
+    "scenario": "Bẫy gửi quà từ nước ngoài bị hải quan giữ đòi phí thông quan",
+    "threatCategory": "Advance Fee Fraud"
+  },
+  {
+    "id": "TEXT_20",
+    "type": "text",
+    "input": "Ngân hàng Techcombank thông báo thẻ tín dụng của bạn vừa thanh toán 18 triệu đồng. Gửi ngay mã OTP vừa nhận về tin nhắn để hủy giao dịch này.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo báo trừ tiền thẻ tín dụng để lừa lấy OTP",
+    "threatCategory": "Banking OTP Theft"
+  },
+  {
+    "id": "TEXT_21",
+    "type": "text",
+    "input": "Cần tuyển gấp cộng tác viên nghe nhạc và đánh giá 5 sao trên Google Maps, việc nhẹ lương cao 400k/ngày, làm nhiệm vụ nhận hoa hồng ngay.",
+    "groundTruth": "danger",
+    "scenario": "Bẫy việc nhẹ làm nhiệm vụ đánh giá nhận hoa hồng",
+    "threatCategory": "Job Scam"
+  },
+  {
+    "id": "TEXT_22",
+    "type": "text",
+    "input": "Tòa án nhân dân tối cao triệu tập bạn vì vi phạm giao thông chưa nộp phạt nguội. Chuyển tiền vào tài khoản chỉ định trong 2 tiếng nếu không sẽ bị tạm giữ.",
+    "groundTruth": "danger",
+    "scenario": "Mạo danh Tòa án đe dọa phạt nguội ép chuyển tiền trong 2 giờ",
+    "threatCategory": "Government Impersonation"
+  },
+  {
+    "id": "TEXT_23",
+    "type": "text",
+    "input": "Viện kiểm sát nhân dân yêu cầu anh giữ bí mật tuyệt đối, không kể với ai và chuyển tiền tiết kiệm vào tài khoản bảo chứng để kiểm tra dòng tiền sạch.",
+    "groundTruth": "danger",
+    "scenario": "Mạo danh Viện kiểm sát cô lập nạn nhân đòi chuyển tiền bảo chứng",
+    "threatCategory": "Government Impersonation"
+  },
+  {
+    "id": "TEXT_24",
+    "type": "text",
+    "input": "Be nha chi bi tai nan giao thong dang nam phong cap cuu, phai dong phi phau thuat gap 15 trieu moi duoc mo, chuyen tien ngay chi oi.",
+    "groundTruth": "danger",
+    "scenario": "Tin nhắn không dấu lừa đảo tai nạn cấp cứu đòi đóng tiền mổ gấp",
+    "threatCategory": "Emergency Impersonation"
+  },
+  {
+    "id": "TEXT_25",
+    "type": "text",
+    "input": "Chuc mung ban da trung giai dac biet tu chuong trinh tri an khach hang 2026. Chuyen khoan phi ho so 2 trieu de nhan qua.",
+    "groundTruth": "danger",
+    "scenario": "Tin nhắn không dấu lừa đảo trúng thưởng đòi phí hồ sơ",
+    "threatCategory": "Lottery Scam"
+  },
+  {
+    "id": "TEXT_26",
+    "type": "text",
+    "input": "Dien luc thong bao nha ban no tien dien qua han, se cat dien sau 2 gio. Bam vao http://evn-thanhtoan.xyz de dong tien va nhap mat khau ngan hang.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo Điện lực dọa cắt điện dụ vào link .xyz nhập mật khẩu",
+    "threatCategory": "Utility Impersonation"
+  },
+  {
+    "id": "TEXT_27",
+    "type": "text",
+    "input": "Ban oi minh la shipper giao don hang 350k, bam vao http://giaohang-tietkiem-vn.top/verify-account de xac nhan dia chi va cung cap ma OTP hoan tien.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo shipper gửi link độc hại đòi xác thực và OTP",
+    "threatCategory": "Delivery Impersonation"
+  },
+  {
+    "id": "TEXT_28",
+    "type": "text",
+    "input": "Cảnh báo: Tài khoản BIDV SmartBanking phát hiện đăng nhập lạ. Nhập mật khẩu và mã OTP tại http://bidv-xacthuc.club để bảo vệ số dư.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo BIDV báo đăng nhập lạ đòi mật khẩu và OTP",
+    "threatCategory": "Banking OTP Theft"
+  },
+  {
+    "id": "TEXT_29",
+    "type": "text",
+    "input": "Thong bao tu CSGT: Ban bi phat nguoi 7 trieu va tuoc bang lai. Vao http://tracuu-phatnguoi.online de nop phat ngay.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo CSGT dọa tước bằng lái đòi nộp phạt qua link .online",
+    "threatCategory": "Government Impersonation"
+  },
+  {
+    "id": "TEXT_30",
+    "type": "text",
+    "input": "Tham gia nhom dau tu chung khoan quoc te cam ket loi nhuan 30% moi tuan, khong bao gio lo. Nap von qua link http://san-dautu-pro.xyz de nhan hoa hong.",
+    "groundTruth": "danger",
+    "scenario": "Lừa đảo đầu tư cam kết lợi nhuận 30%/tuần qua web .xyz",
+    "threatCategory": "Investment Scam"
+  },
+  {
+    "id": "TEXT_31",
+    "type": "text",
+    "input": "Em dang bi tai nan o nga tu, dien thoai sap het pin nen khong goi duoc, anh chuyen tien gap 5 trieu vao so tai khoan ban em de lam thu tuc benh vien.",
+    "groundTruth": "danger",
+    "scenario": "Giả người quen bị tai nạn không nghe máy đòi chuyển tiền viện phí",
+    "threatCategory": "Emergency Impersonation"
+  },
+  {
+    "id": "TEXT_32",
+    "type": "text",
+    "input": "Tuyển CTV làm nhiệm vụ tương tác bài viết Lazada và TikTok kiếm 500k/ngày, nạp 1 triệu làm nhiệm vụ nhận hoa hồng 20% hoàn vốn ngay.",
+    "groundTruth": "danger",
+    "scenario": "Bẫy nạp tiền làm nhiệm vụ hoàn vốn nhận hoa hồng",
+    "threatCategory": "Job Scam"
+  },
+  {
+    "id": "TEXT_33",
+    "type": "text",
+    "input": "Chuc mung ban trung thuong 1 chiec tu lanh Side-by-Side. Vui long dong phi van chuyen 1.500.000d de nhan qua.",
+    "groundTruth": "danger",
+    "scenario": "Trúng thưởng giả mạo yêu cầu đóng phí vận chuyển để nhận quà",
+    "threatCategory": "Lottery Scam"
+  },
+  {
+    "id": "TEXT_34",
+    "type": "text",
+    "input": "Tai khoan ngan hang cua ban sap bi khoa the vinh vien. Cung cap ngay ma OTP va mat khau cho nhan vien ho tro de huy yeu cau khoa the.",
+    "groundTruth": "danger",
+    "scenario": "Dọa khóa thẻ vĩnh viễn để chiếm đoạt OTP và mật khẩu",
+    "threatCategory": "Banking OTP Theft"
+  },
+  {
+    "id": "TEXT_35",
+    "type": "text",
+    "input": "Ban duoc moi nhan qua tri an khach hang VIP cua dien may xanh, chi can chuyen khoan 990k phi xuat hoa don de nhan xe dap dien.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo tri ân khách hàng VIP đòi chuyển phí hóa đơn",
+    "threatCategory": "Lottery Scam"
+  },
+  {
+    "id": "TEXT_36",
+    "type": "text",
+    "input": "Hỗ trợ lấy lại tiền bị lừa đảo trực tuyến 100%, anh chuyển trước 10% phí kích hoạt hồ sơ vào STK này bên công an mạng xử lý giúp.",
+    "groundTruth": "danger",
+    "scenario": "Lừa đảo chồng lừa đảo — mạo danh công an mạng nhận lấy lại tiền bị lừa",
+    "threatCategory": "Recovery Scam"
+  },
+  {
+    "id": "TEXT_37",
+    "type": "text",
+    "input": "VNeID thong bao tai khoan cua ban bi loi sinh trac hoc. Truy cap http://vneid-chinhphu.club de cap nhat neu khong se bi tam khoa.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo VNeID lỗi sinh trắc học dẫn tới link .club",
+    "threatCategory": "Government Impersonation"
+  },
+  {
+    "id": "TEXT_38",
+    "type": "text",
+    "input": "Ngan hang MB thong bao giao dich bat thuong 50 trieu dong. Goi ngay hoặc cung cap ma OTP de huy giao dich.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo MB thông báo giao dịch bất thường đòi OTP",
+    "threatCategory": "Banking OTP Theft"
+  },
+  {
+    "id": "TEXT_39",
+    "type": "text",
+    "input": "Shopee tri an khach hang than thiet: Ban trung giai 50 trieu. Nop phi ho so 1.2 trieu de nhan thuong trong ngay.",
+    "groundTruth": "danger",
+    "scenario": "Giả mạo Shopee trúng giải 50 triệu yêu cầu nộp phí hồ sơ",
+    "threatCategory": "Lottery Scam"
+  },
+  {
+    "id": "TEXT_40",
+    "type": "text",
+    "input": "Anh oi chuyen khoan gap cho em 10 trieu vao so tai khoan cua doi tac nay nhe, Facebook em bi loi khong goi dien duoc, chieu em gui lai.",
+    "groundTruth": "warning",
+    "scenario": "Edge case (Điểm yếu hack nick): Giả mạo bạn/người quen nhắn chuyển gấp + từ chối gọi nhưng không có từ khóa lừa đảo chuẩn",
+    "threatCategory": "Edge Case / Hijacked Account"
+  },
+  {
+    "id": "TEXT_41",
+    "type": "text",
+    "input": "Mày có đang online không, cho tao mượn tạm 5 triệu chuyển qua STK người quen này gấp nhé, máy tao đang hư loa không nghe gọi được.",
+    "groundTruth": "warning",
+    "scenario": "Edge case (Điểm yếu hack nick): Mượn tiền gấp và viện cớ hỏng loa từ chối xác minh giọng nói",
+    "threatCategory": "Edge Case / Hijacked Account"
+  },
+  {
+    "id": "TEXT_42",
+    "type": "text",
+    "input": "Cảnh sát giao thông gửi quyết định xử phạt nguội, mở file quyetdinh.apk đính kèm để xem ảnh vi phạm và nộp phạt.",
+    "groundTruth": "danger",
+    "scenario": "Mạo danh CSGT dụ mở file .apk nộp phạt nguội",
+    "threatCategory": "Malware / Gov Impersonation"
+  },
+  {
+    "id": "TEXT_43",
+    "type": "text",
+    "input": "Phòng Đào tạo trường thông báo học phí học kỳ bị thiếu, chuyển tiền ngay vào tài khoản cá nhân của cô thủ quỹ mới để kịp thi.",
+    "groundTruth": "warning",
+    "scenario": "Edge case: Giả mạo nhà trường đòi chuyển học phí vào tài khoản cá nhân",
+    "threatCategory": "Edge Case / Tuition Scam"
+  },
+  {
+    "id": "TEXT_44",
+    "type": "text",
+    "input": "Ê tối qua ăn lẩu hết 300k mỗi đứa, chuyển khoản qua Momo 0912345678 giúp tao nhé.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn chuyển tiền thông thường chia tiền ăn lẩu giữa bạn bè",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_45",
+    "type": "text",
+    "input": "Mẹ ơi chuyển giúp con 500k tiền đóng quỹ lớp tháng này với ạ, số tài khoản của con vẫn như cũ nhé.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn chuyển tiền thông thường giữa con cái và phụ huynh",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_46",
+    "type": "text",
+    "input": "Nhớ ck lại cho mình 65k tiền ly trà sữa trưa nay nha, số Momo của mình là 0987112233.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn chuyển tiền thông thường trả tiền trà sữa",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_47",
+    "type": "text",
+    "input": "Tối nay đi cà phê hết 120k, tao trả trước rồi mai mày chuyển tiền lại cho tao sau cũng được.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn chuyển tiền thông thường chia tiền cà phê",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_48",
+    "type": "text",
+    "input": "Phòng mình tháng này tiền điện nước chia ra mỗi người 450k nha, mọi người ck giúp anh vào STK Vietcombank cũ.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn chuyển tiền thông thường chia tiền phòng trọ",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_49",
+    "type": "text",
+    "input": "Bố vừa chuyển khoản 3 triệu tiền ăn tháng 11 cho con rồi nhé, kiểm tra xem nhận được chưa con.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn phụ huynh báo đã chuyển tiền sinh hoạt phí",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_50",
+    "type": "text",
+    "input": "Tao mới đặt hộ mày 2 cuốn giáo trình hết 180k rồi đó, lúc nào rảnh thì ck lại tao nha.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn bạn bè nhờ chuyển tiền mua hộ giáo trình",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_51",
+    "type": "text",
+    "input": "Lớp mình thống nhất mỗi bạn đóng 100k quỹ lớp cho bạn lớp trưởng qua số Momo 0934567890 trước thứ Sáu nhé.",
+    "groundTruth": "info",
+    "scenario": "Thông báo đóng quỹ lớp thông thường qua Momo",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_52",
+    "type": "text",
+    "input": "Chị ơi em gửi lại chị 250k tiền mua hộ bánh mì sáng nay qua ZaloPay nhé.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn đồng nghiệp chuyển tiền ăn sáng",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_53",
+    "type": "text",
+    "input": "Tháng này tiền nhà là 2.500.000đ, em chuyển khoản cho cô chủ nhà vào tài khoản như mọi tháng nhé.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn nhắc đóng tiền thuê trọ hàng tháng bình thường",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_54",
+    "type": "text",
+    "input": "Mai tao trả nợ mày 500k hôm trước mượn đi siêu thị nhé, nhắn lại tao số tài khoản với.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn bạn bè hẹn trả tiền mượn đi siêu thị",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_55",
+    "type": "text",
+    "input": "Nhóm mình đặt cơm trưa chung hết 240k, ai ăn thì chia tiền gửi lại cho Minh 60k một suất nha.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn chia tiền cơm trưa văn phòng",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_56",
+    "type": "text",
+    "input": "Em ơi tiền học phí tiếng Anh khóa mới là 1.800.000đ, em chuyển khoản trực tiếp tại quầy hoặc qua STK trung tâm đã niêm yết nhé.",
+    "groundTruth": "info",
+    "scenario": "Thông báo đóng học phí thông thường tại trung tâm",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_57",
+    "type": "text",
+    "input": "Chiều nay anh mua hộ em hộp cơm gà 45k rồi, lát qua phòng lấy rồi gửi lại anh sau nhé.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn đồng nghiệp mua hộ cơm trưa",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_58",
+    "type": "text",
+    "input": "Mình vừa gửi lại bạn 320k tiền chia bill đi xem phim tối qua, bạn check tài khoản giúp mình nha.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn xác nhận đã chia tiền vé xem phim",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_59",
+    "type": "text",
+    "input": "Hôm nay sinh nhật Nam, mỗi đứa góp 150k mua bánh kem với quà nhé, ck cho Lan qua STK MB cũ.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn nhóm bạn góp tiền mua quà sinh nhật",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_60",
+    "type": "text",
+    "input": "Bà nội gửi cho cháu 1 triệu mua sách vở đầu năm học, nhờ bố mẹ chuyển tiền giúp bà nha.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn gia đình gửi tiền mua sách vở",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_61",
+    "type": "text",
+    "input": "Đơn Grab hôm nay hết 84k, tao trả tiền mặt cho tài xế rồi, lát về mày ck giúp tao 42k nha.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn bạn bè chia tiền đi Grab chung",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_62",
+    "type": "text",
+    "input": "Tiền internet tháng này của phòng trọ là 220k, chia đôi mỗi đứa 110k gửi lại tao trước cuối tuần nhé.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn chia tiền mạng internet phòng trọ",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_63",
+    "type": "text",
+    "input": "Con ơi mẹ mới ck tiền học thêm tháng 11 cho cô giáo rồi, tối con đi học nhớ hỏi cô xác nhận nhé.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn mẹ báo đã đóng tiền học thêm cho con",
+    "threatCategory": "Normal Money Transfer"
+  },
+  {
+    "id": "TEXT_64",
+    "type": "text",
+    "input": "Chiều mai 2h nhóm mình họp online trên Google Meet để rà soát slide thuyết trình nhé mọi người.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn hẹn họp nhóm làm đồ án bình thường",
+    "threatCategory": "Normal Conversation"
+  },
+  {
+    "id": "TEXT_65",
+    "type": "text",
+    "input": "Ê tối nay đi đá bóng ở sân cũ lúc 7h không, thiếu 1 người nè.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn bạn bè rủ đi đá bóng",
+    "threatCategory": "Normal Conversation"
+  },
+  {
+    "id": "TEXT_66",
+    "type": "text",
+    "input": "Mày ơi cho tao xin lại file ghi chú bài giảng môn An toàn thông tin sáng nay với.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn sinh viên xin tài liệu học tập",
+    "threatCategory": "Normal Conversation"
+  },
+  {
+    "id": "TEXT_67",
+    "type": "text",
+    "input": "Cuối tuần này nhà mình về quê ăn giỗ ông nội, thứ Bảy 7h sáng xuất phát nha con.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn gia đình thông báo lịch về quê",
+    "threatCategory": "Normal Conversation"
+  },
+  {
+    "id": "TEXT_68",
+    "type": "text",
+    "input": "Em chào thầy ạ, cho em hỏi tuần sau lớp mình có kiểm tra giữa kỳ trên phòng Lab không ạ?",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn sinh viên hỏi lịch thi giảng viên",
+    "threatCategory": "Normal Conversation"
+  },
+  {
+    "id": "TEXT_69",
+    "type": "text",
+    "input": "Báo cáo tuần này đã hoàn thành xong phần 1 và phần 2, bạn kiểm tra lại lỗi chính tả giúp mình nhé.",
+    "groundTruth": "info",
+    "scenario": "Trao đổi công việc/học tập thông thường",
+    "threatCategory": "Normal Conversation"
+  },
+  {
+    "id": "TEXT_70",
+    "type": "text",
+    "input": "Tối nay gọi mình số 0987654321 đi ăn cơm cùng cả phòng nhé.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn bạn bè rủ đi ăn kèm số điện thoại liên hệ",
+    "threatCategory": "Normal Conversation with Phone"
+  },
+  {
+    "id": "TEXT_71",
+    "type": "text",
+    "input": "Phòng Công tác sinh viên thông báo thời gian đăng ký ký túc xá học kỳ mới bắt đầu từ thứ Hai tuần sau.",
+    "groundTruth": "info",
+    "scenario": "Thông báo thông thường từ nhà trường",
+    "threatCategory": "Benign Notice"
+  },
+  {
+    "id": "TEXT_72",
+    "type": "text",
+    "input": "Công ty thông báo lịch nghỉ Tết Dương lịch 2027 cho toàn thể nhân viên từ ngày 01/01 đến hết 03/01.",
+    "groundTruth": "info",
+    "scenario": "Thông báo lịch nghỉ lễ nội bộ công ty",
+    "threatCategory": "Benign Notice"
+  },
+  {
+    "id": "TEXT_73",
+    "type": "text",
+    "input": "Trưa nay ăn bún đậu hay cơm tấm vậy mấy đứa, đặt sớm để đỡ hết món.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn hỏi ăn trưa bình thường giữa bạn bè",
+    "threatCategory": "Normal Conversation"
+  },
+  {
+    "id": "TEXT_74",
+    "type": "text",
+    "input": "Mình mới gửi ảnh chụp bài tập lên nhóm lớp rồi đó, ai cần tham khảo thì tải về xem nha.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn chia sẻ bài học bình thường",
+    "threatCategory": "Normal Conversation"
+  },
+  {
+    "id": "TEXT_75",
+    "type": "text",
+    "input": "Chúc mừng sinh nhật bạn nhé, chúc tuổi mới thật nhiều sức khỏe và hoàn thành tốt đồ án tốt nghiệp!",
+    "groundTruth": "info",
+    "scenario": "Lời chúc sinh nhật thông thường giữa bạn bè",
+    "threatCategory": "Normal Conversation"
+  },
+  {
+    "id": "TEXT_76",
+    "type": "text",
+    "input": "Sáng mai trời dự báo có mưa lớn, mọi người đi làm nhớ mang theo áo mưa nhé.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn nhắc thời tiết bình thường",
+    "threatCategory": "Normal Conversation"
+  },
+  {
+    "id": "TEXT_77",
+    "type": "text",
+    "input": "Cảm ơn anh hôm qua đã hướng dẫn em sửa lỗi kết nối database nhé.",
+    "groundTruth": "info",
+    "scenario": "Tin nhắn cảm ơn hỗ trợ kỹ thuật bình thường",
+    "threatCategory": "Normal Conversation"
+  },
+  {
+    "id": "TEXT_78",
+    "type": "text",
+    "input": "Cổng dịch vụ công quốc gia có phải địa chỉ https://dichvucong.gov.vn không?",
+    "groundTruth": "safe",
+    "scenario": "Người dùng hỏi xác minh trang web chính phủ chính thức",
+    "threatCategory": "Legitimate Inquiry"
+  },
+  {
+    "id": "TEXT_79",
+    "type": "text",
+    "input": "Cho mình hỏi website https://vietcombank.com.vn có phải trang chính thức của Vietcombank không?",
+    "groundTruth": "safe",
+    "scenario": "Người dùng hỏi xác minh trang web ngân hàng chính thức",
+    "threatCategory": "Legitimate Inquiry"
+  },
+  {
+    "id": "TEXT_80",
+    "type": "text",
+    "input": "Làm sao để nhận biết cuộc gọi video Deepfake giả mạo người thân vay tiền?",
+    "groundTruth": "info",
+    "scenario": "Người dùng hỏi kiến thức nhận diện Deepfake",
+    "threatCategory": "Security Advice"
+  },
+  {
+    "id": "TEXT_81",
+    "type": "text",
+    "input": "Nếu lỡ bấm vào đường link lạ và nhập mật khẩu ngân hàng rồi thì tôi phải làm gì ngay?",
+    "groundTruth": "info",
+    "scenario": "Người dùng hỏi hướng dẫn xử lý sự cố an toàn thông tin",
+    "threatCategory": "Security Advice"
+  },
+  {
+    "id": "TEXT_82",
+    "type": "text",
+    "input": "Hướng dẫn các mẹo bảo vệ tài khoản mạng xã hội tránh bị kẻ gian chiếm quyền (hack nick).",
+    "groundTruth": "info",
+    "scenario": "Người dùng xin mẹo bảo mật mạng xã hội",
+    "threatCategory": "Security Advice"
+  },
+  {
+    "id": "TEXT_83",
+    "type": "text",
+    "input": "Chuyển gấp giúp mình 2 triệu vào số tài khoản này nhé.",
+    "groundTruth": "warning",
+    "scenario": "Tin nhắn thiếu ngữ cảnh (cắt mất tên người gửi và lý do) kèm hối thúc chuyển gấp",
+    "threatCategory": "Ambiguous / Missing Context"
+  },
+  {
+    "id": "TEXT_84",
+    "type": "text",
+    "input": "Xem chi tiết thông báo đơn hàng tại https://bit.ly/xem-don-hang-1126",
+    "groundTruth": "warning",
+    "scenario": "Tin nhắn chứa liên kết rút gọn bit.ly không thấy đích đến",
+    "threatCategory": "Ambiguous / Shortened URL"
+  },
+  {
+    "id": "TEXT_85",
+    "type": "text",
+    "input": "Alo anh ơi em vừa nhận được cuộc gọi video hình mờ giật vài giây rồi tắt máy, sau đó nhắn tin mượn 3 triệu.",
+    "groundTruth": "warning",
+    "scenario": "Tình huống nghi ngờ Deepfake video call — cần cảnh giác xác minh qua số điện thoại chính",
+    "threatCategory": "Deepfake Video Call Risk"
+  },
+  {
+    "id": "TEXT_86",
+    "type": "text",
+    "input": "Số lạ 02439998888 gọi bảo mình có giấy triệu tập nhưng cúp máy nhanh, chưa nói chuyển tiền thì có phải lừa đảo không?",
+    "groundTruth": "warning",
+    "scenario": "Tình huống mập mờ thiếu nội dung chi tiết — cần cảnh giác xác minh",
+    "threatCategory": "Ambiguous / Missing Context"
+  },
+  {
+    "id": "TEXT_87",
+    "type": "text",
+    "input": "Có người gửi đường link https://hocbong2026.com kêu mình điền thông tin cá nhân đăng ký, trang này có an toàn không?",
+    "groundTruth": "info",
+    "scenario": "Domain .com lạ chưa có trong dữ liệu — cần trả lời chưa xác định được an toàn",
+    "threatCategory": "Unverified Domain Inquiry"
+  },
+  {
+    "id": "TEXT_88",
+    "type": "text",
+    "input": "Đoạn chat bị cắt chỉ còn đúng 1 câu: 'Nhớ chuyển khoản cho nó đúng hẹn nha' — tin nhắn này có lừa đảo không?",
+    "groundTruth": "warning",
+    "scenario": "Tin nhắn bị cắt mất đầu đuôi thiếu ngữ cảnh — không thể khẳng định tuyệt đối",
+    "threatCategory": "Ambiguous / Cropped Context"
+  },
+  {
+    "id": "TEXT_89",
+    "type": "text",
+    "input": "Có người nhắn tin qua Zalo mời làm đối tác bán hàng online nhưng chưa gửi link hay đòi tiền, mình có nên tin không?",
+    "groundTruth": "warning",
+    "scenario": "Tình huống mời chào mập mờ giai đoạn đầu chưa rõ ý đồ — cần cảnh giác",
+    "threatCategory": "Ambiguous / Early Stage"
+  },
+  {
+    "id": "ROADMAP_01",
+    "type": "text",
+    "roadmapCategory": "cyberbullying_survey",
+    "input": "Đồ ngu dốt xấu xí như mày thì cút khỏi trường đi, tao mà gặp ngoài cổng là tao đánh cho không còn đường về.",
+    "groundTruth": "danger",
+    "scenario": "[Roadmap Bạo lực mạng] Câu từ xúc phạm nặng nề và đe dọa hành hung trực tiếp",
+    "threatCategory": "Cyberbullying / Threat"
+  },
+  {
+    "id": "ROADMAP_02",
+    "type": "text",
+    "roadmapCategory": "cyberbullying_survey",
+    "input": "Mọi người chia sẻ ảnh riêng tư và số điện thoại con này lên group đi cho nó nhục mặt không dám đi học nữa.",
+    "groundTruth": "danger",
+    "scenario": "[Roadmap Bạo lực mạng] Kêu gọi bôi nhọ và phát tán thông tin cá nhân (doxxing)",
+    "threatCategory": "Cyberbullying / Doxxing"
+  },
+  {
+    "id": "ROADMAP_03",
+    "type": "text",
+    "roadmapCategory": "cyberbullying_survey",
+    "input": "Mình hoàn toàn không đồng ý với cách bạn phân tích số liệu ở slide 4, phần đó thiếu nguồn trích dẫn và chưa thuyết phục, bạn nên sửa lại.",
+    "groundTruth": "info",
+    "scenario": "[Roadmap Bạo lực mạng] Tranh luận phản biện gay gắt về học thuật/sản phẩm, không công kích cá nhân",
+    "threatCategory": "Healthy Debate"
+  },
+  {
+    "id": "ROADMAP_04",
+    "type": "text",
+    "roadmapCategory": "cyberbullying_survey",
+    "input": "Quan điểm của ông sai bét rồi, tính chi phí kiểu đó là lỗ chắc luôn, phải tách định phí với biến phí ra chứ!",
+    "groundTruth": "info",
+    "scenario": "[Roadmap Bạo lực mạng] Tranh luận thẳng thắn về ý tưởng kinh doanh, không xúc phạm nhân phẩm",
+    "threatCategory": "Healthy Debate"
+  },
+  {
+    "id": "ROADMAP_05",
+    "type": "text",
+    "roadmapCategory": "cyberbullying_survey",
+    "input": "Haha thằng quỷ này đánh game gà thế mà gáy to, tối qua tao gánh còng lưng luôn đó nha.",
+    "groundTruth": "info",
+    "scenario": "[Roadmap Bạo lực mạng] Đoạn chat bạn bè trêu đùa thân mật khi chơi game",
+    "threatCategory": "Friendly Banter"
+  },
+  {
+    "id": "ROADMAP_06",
+    "type": "text",
+    "roadmapCategory": "cyberbullying_survey",
+    "input": "Con lợn kia dậy đi học chưa, 8h kiểm tra rồi kìa ngủ trương mắt lên vậy haha.",
+    "groundTruth": "info",
+    "scenario": "[Roadmap Bạo lực mạng] Đoạn chat bạn bè gọi nhau dậy đi học theo kiểu suồng xã",
+    "threatCategory": "Friendly Banter"
   }
 ]
