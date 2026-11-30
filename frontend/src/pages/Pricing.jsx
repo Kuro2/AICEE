@@ -28,27 +28,44 @@ const Pricing = () => {
 
   // Đồng bộ trạng thái gói cước thực tế từ backend khi mở trang Pricing
   useEffect(() => {
-    if (!authAPI.isAuthenticated()) return;
+    const isAuthed = typeof authAPI.isAuthenticated === 'function' 
+      ? authAPI.isAuthenticated() 
+      : typeof authAPI.isLoggedIn === 'function' 
+        ? authAPI.isLoggedIn() 
+        : Boolean(localStorage.getItem('aicee_token'));
+
+    if (!isAuthed) return;
     let isMounted = true;
     subscriptionAPI.getSubscription()
       .then((res) => {
         if (!isMounted || !res?.success || !res?.data) return;
         setUser((prev) => {
           const base = prev || authAPI.getCurrentUser() || {};
+          const planStr = typeof res.data.plan === 'string' 
+            ? res.data.plan 
+            : typeof base.plan === 'string' 
+              ? base.plan 
+              : 'free';
           const merged = {
             ...base,
-            plan: (res.data.plan || base.plan || 'free').toLowerCase(),
+            plan: planStr.toLowerCase(),
             scanCount: res.data.usedCount ?? res.data.scanCount ?? base.scanCount ?? 0,
             limit: res.data.limit ?? base.limit ?? null,
             quotaPeriod: res.data.quotaPeriod || base.quotaPeriod,
             subscriptionExpires: res.data.subscriptionExpires || null,
             isExpired: Boolean(res.data.isExpired)
           };
-          localStorage.setItem('aicee_user', JSON.stringify(merged));
+          try {
+            localStorage.setItem('aicee_user', JSON.stringify(merged));
+          } catch (e) {
+            console.warn('Lỗi lưu aicee_user:', e);
+          }
           return merged;
         });
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.warn('Không thể đồng bộ subscription:', err);
+      });
     return () => {
       isMounted = false;
     };
@@ -362,17 +379,37 @@ setLoading(true);
               </div>
 
               {(() => {
-                const currentPlanId = (user?.plan || 'free').toLowerCase();
+                const rawPlan = typeof user?.plan === 'string' ? user.plan : 'free';
+                const currentPlanId = rawPlan.toLowerCase();
                 const matchesPlan = currentPlanId === plan.id || (currentPlanId === 'platform-api' && plan.id === 'api');
-                const isPlanExpired = Boolean(
-                  user?.isExpired ||
-                  (currentPlanId !== 'free' && user?.subscriptionExpires && new Date(user.subscriptionExpires) <= new Date())
-                );
+
+                let isPlanExpired = Boolean(user?.isExpired);
+                if (!isPlanExpired && currentPlanId !== 'free' && user?.subscriptionExpires) {
+                  try {
+                    const exp = new Date(user.subscriptionExpires);
+                    if (!isNaN(exp.getTime()) && exp.getTime() <= Date.now()) {
+                      isPlanExpired = true;
+                    }
+                  } catch (e) {
+                    isPlanExpired = false;
+                  }
+                }
+
                 const isCurrentPlan = matchesPlan && !isPlanExpired;
                 const isExpiredMatch = matchesPlan && isPlanExpired;
-                const expiresLabel = isCurrentPlan && plan.id !== 'free' && user?.subscriptionExpires
-                  ? new Date(user.subscriptionExpires).toLocaleDateString('vi-VN')
-                  : null;
+
+                let expiresLabel = null;
+                if (isCurrentPlan && plan.id !== 'free' && user?.subscriptionExpires) {
+                  try {
+                    const exp = new Date(user.subscriptionExpires);
+                    if (!isNaN(exp.getTime())) {
+                      expiresLabel = exp.toLocaleDateString('vi-VN');
+                    }
+                  } catch (e) {
+                    expiresLabel = null;
+                  }
+                }
+
                 return (
                   <div className="mb-8">
                     <button
@@ -479,7 +516,7 @@ setLoading(true);
                   </div>
                   <div className="flex justify-between text-gray-400">
                     <span>Số tiền đã thanh toán:</span>
-                    <span className="text-emerald-400 font-bold">{paymentModal.amount.toLocaleString()} VNĐ</span>
+                    <span className="text-emerald-400 font-bold">{Number(paymentModal?.amount || 0).toLocaleString()} VNĐ</span>
                   </div>
                   <div className="flex justify-between text-gray-400">
                     <span>Cổng giao dịch:</span>
@@ -509,7 +546,7 @@ setLoading(true);
                     Quét Mã VietQR Thanh Toán
                   </h2>
                   <p className="text-gray-400 text-xs">
-                    Nâng cấp gói <span className="text-cyan-400 font-bold uppercase tracking-wider">{paymentModal.plan}</span> ({paymentModal.amount.toLocaleString()} VNĐ)
+                    Nâng cấp gói <span className="text-cyan-400 font-bold uppercase tracking-wider">{paymentModal.plan}</span> ({Number(paymentModal?.amount || 0).toLocaleString()} VNĐ)
                   </p>
                 </div>
 
@@ -557,9 +594,9 @@ setLoading(true);
                   <div className="flex justify-between items-center">
                     <span className="text-gray-400">Số tiền:</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-emerald-400 font-bold text-sm">{paymentModal.amount.toLocaleString()} VNĐ</span>
+                      <span className="text-emerald-400 font-bold text-sm">{Number(paymentModal?.amount || 0).toLocaleString()} VNĐ</span>
                       <button
-                        onClick={() => copyToClipboard(String(paymentModal.amount), 'amount')}
+                        onClick={() => copyToClipboard(String(paymentModal?.amount || 0), 'amount')}
                         className="p-1 rounded bg-white/10 hover:bg-white/20 text-gray-300"
                         title="Sao chép số tiền"
                       >

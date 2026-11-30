@@ -9,9 +9,16 @@ const Header = () => {
   const location = useLocation();
 
   React.useEffect(() => {
-    const storedUser = localStorage.getItem('aicee_user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
+    try {
+      const storedUser = localStorage.getItem('aicee_user');
+      if (storedUser && storedUser !== 'undefined' && storedUser !== 'null') {
+        setUser(JSON.parse(storedUser));
+      } else {
+        setUser(null);
+      }
+    } catch (e) {
+      console.warn('Lỗi phân tích aicee_user trong Header:', e);
+      setUser(null);
     }
   }, [location.pathname]); // Update khi route thay đổi
 

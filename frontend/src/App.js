@@ -36,13 +36,15 @@ import AdminReports from '@/pages/AdminReports';
 import AdminChats from '@/pages/AdminChats';
 import AdminQuiz from '@/pages/AdminQuiz';
 import AdminQuizEditor from '@/pages/AdminQuizEditor';
+import ErrorBoundary from '@/components/ErrorBoundary';
 
 function App() {
   return (
     <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID || 'your-client-id-here'}>
-      <div className="App">
-        <BrowserRouter>
-          <Routes>
+      <ErrorBoundary>
+        <div className="App">
+          <BrowserRouter>
+            <Routes>
             {/* User Routes */}
             <Route path="/" element={<Home />} />
             <Route path="/news" element={<News />} />
@@ -86,8 +88,9 @@ function App() {
           </Routes>
         </BrowserRouter>
       </div>
-    </GoogleOAuthProvider>
-  );
+    </ErrorBoundary>
+  </GoogleOAuthProvider>
+);
 }
 
 export default App;

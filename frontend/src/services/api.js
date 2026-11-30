@@ -133,6 +133,7 @@ export const authAPI = {
   },
 
   isLoggedIn: () => !!getToken(),
+  isAuthenticated: () => !!getToken(),
 };
 
 // ── Chat AI API ───────────────────────────────────────────
